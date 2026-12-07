@@ -88,6 +88,21 @@ button:focus-visible {
 }
 
 /* —— Top chrome: Back + sound —— */
+.privacy-note {
+  position: absolute;
+  left: var(--pad);
+  right: var(--pad);
+  bottom: max(0.35rem, env(safe-area-inset-bottom, 0px));
+  z-index: 2;
+  margin: 0;
+  text-align: center;
+  font-size: 0.58rem;
+  line-height: 1.35;
+  color: var(--text-muted);
+  opacity: 0.7;
+  pointer-events: none;
+}
+
 .chrome-top {
   position: absolute;
   top: 0;

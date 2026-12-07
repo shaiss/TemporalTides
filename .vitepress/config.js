@@ -216,7 +216,7 @@ export default defineConfig({
 
     // Footer
     footer: {
-      message: 'A world where time is subjective and mental health conditions are superpowers',
+      message: 'A world where time is subjective and mental health conditions are superpowers. Cookieless aggregate page-view analytics on the home page and /play/ are collected by Vercel.',
       copyright: 'Copyright © 2025 Temporal Tides'
     },
 
