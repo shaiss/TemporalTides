@@ -118,7 +118,7 @@ button:focus-visible {
 
 .privacy-disclosure {
   position: relative;
-  font-size: 0.62rem;
+  font-size: 0.75rem;
 }
 
 .privacy-summary {
@@ -158,8 +158,8 @@ button:focus-visible {
   margin: 0;
   padding: 0.45rem 0.6rem;
   text-align: left;
-  font-size: 0.58rem;
-  line-height: 1.4;
+  font-size: 0.75rem;
+  line-height: 1.45;
   color: var(--text);
   background: rgba(8, 10, 18, 0.96);
   border: 1px solid rgba(116, 123, 255, 0.4);

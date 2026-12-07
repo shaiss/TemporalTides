@@ -58,7 +58,9 @@ export default defineConfig({
     ['meta', { name: 'theme-color', content: '#646cff' }],
     ['meta', { property: 'og:title', content: 'Temporal Tides World Bible' }],
     ['meta', { property: 'og:description', content: 'Where time is subjective and mental health conditions are superpowers' }],
-    ['script', { defer: '', src: '/_vercel/insights/script.js' }]
+    ...(process.env.VERCEL
+      ? [['script', { defer: '', src: '/_vercel/insights/script.js' }]]
+      : [])
   ],
 
   themeConfig: {

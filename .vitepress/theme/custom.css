@@ -746,8 +746,22 @@ button.DocSearch-Button,
   border-top: 1px solid var(--vp-c-gutter);
   background-color: var(--vp-c-bg);
   text-align: center;
-  line-height: 1.7142857;
-  font-size: 0.875rem;
+  line-height: 1.5;
+  font-size: 0.8125rem;
   font-weight: 500;
   color: var(--vp-c-text-2);
+}
+
+@media (min-width: 60rem) {
+  .Layout:has(.VPNavBar.has-sidebar) .tt-analytics-privacy {
+    margin-left: var(--vp-sidebar-width);
+    width: auto;
+    box-sizing: border-box;
+  }
+}
+
+@media (min-width: 90rem) {
+  .Layout:has(.VPNavBar.has-sidebar) .tt-analytics-privacy {
+    margin-left: calc((100% - (var(--vp-layout-max-width) - 4rem)) / 2 + var(--vp-sidebar-width) - 2rem);
+  }
 }
