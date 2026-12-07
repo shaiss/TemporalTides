@@ -57,7 +57,8 @@ export default defineConfig({
     ['link', { rel: 'icon', href: '/favicon.ico' }],
     ['meta', { name: 'theme-color', content: '#646cff' }],
     ['meta', { property: 'og:title', content: 'Temporal Tides World Bible' }],
-    ['meta', { property: 'og:description', content: 'Where time is subjective and mental health conditions are superpowers' }]
+    ['meta', { property: 'og:description', content: 'Where time is subjective and mental health conditions are superpowers' }],
+    ['script', { defer: '', src: '/_vercel/insights/script.js' }]
   ],
 
   themeConfig: {
@@ -216,7 +217,7 @@ export default defineConfig({
 
     // Footer
     footer: {
-      message: 'A world where time is subjective and mental health conditions are superpowers. Cookieless, aggregate page-view analytics are collected by Vercel.',
+      message: 'A world where time is subjective and mental health conditions are superpowers',
       copyright: 'Copyright © 2025 Temporal Tides'
     },
 

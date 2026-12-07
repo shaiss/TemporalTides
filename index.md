@@ -1,10 +1,6 @@
 ---
 layout: home
 pageClass: home-landing
-head:
-  - - script
-    - defer: true
-      src: /_vercel/insights/script.js
 
 hero:
   name: "Temporal Tides"

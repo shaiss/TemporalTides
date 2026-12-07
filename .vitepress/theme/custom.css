@@ -738,3 +738,16 @@ button.DocSearch-Button,
     max-width: 100%;
   }
 }
+
+/* Site-wide analytics privacy (layout-bottom; footer hidden on sidebar doc pages) */
+.tt-analytics-privacy {
+  margin: 0;
+  padding: 1.25rem 1.5rem max(1.25rem, var(--tt-safe-bottom));
+  border-top: 1px solid var(--vp-c-gutter);
+  background-color: var(--vp-c-bg);
+  text-align: center;
+  line-height: 1.7142857;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--vp-c-text-2);
+}
