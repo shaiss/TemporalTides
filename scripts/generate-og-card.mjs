@@ -8,7 +8,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const template = join(root, 'scripts', 'og-card-template.html');
@@ -33,7 +33,7 @@ if (!existsSync(template)) {
   process.exit(1);
 }
 
-const fileUrl = `file://${template}`;
+const fileUrl = pathToFileURL(template).href;
 
 execFileSync(
   chrome,
