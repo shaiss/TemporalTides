@@ -95,10 +95,23 @@ button:focus-visible {
   right: 0;
   z-index: 4;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   padding: var(--pad);
   padding-top: max(var(--pad), env(safe-area-inset-top, 0px));
+  pointer-events: none;
+}
+
+.privacy-note {
+  flex: 1 0 100%;
+  order: 3;
+  margin: 0.35rem 0 0;
+  text-align: center;
+  font-size: 0.58rem;
+  line-height: 1.35;
+  color: var(--text-muted);
+  opacity: 0.75;
   pointer-events: none;
 }
 
