@@ -1,12 +1,6 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitepress'
 
 const vercelAnalytics = Boolean(process.env.VERCEL)
-const vitepressDir = dirname(fileURLToPath(import.meta.url))
-const privacySentence =
-  'Cookieless, aggregate page-view analytics are collected by Vercel.'
 
 export default defineConfig({
   title: 'Temporal Tides',
@@ -273,16 +267,5 @@ export default defineConfig({
       prev: 'Previous',
       next: 'Next'
     }
-  },
-
-  buildEnd() {
-    if (!vercelAnalytics) return
-    const path = join(vitepressDir, 'dist', '404.html')
-    if (!existsSync(path)) return
-    let html = readFileSync(path, 'utf8')
-    if (html.includes(privacySentence)) return
-    const notice = `<p class="tt-analytics-privacy">${privacySentence}</p>`
-    html = html.replace('</body>', `    ${notice}\n  </body>`)
-    writeFileSync(path, html)
   },
 })
