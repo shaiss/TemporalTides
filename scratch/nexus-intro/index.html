@@ -25,8 +25,13 @@
       <button type="button" class="back-btn" id="back-btn" hidden>
         <span aria-hidden="true">‹</span> Room
       </button>
-      <button type="button" class="sound-toggle" id="sound-toggle" aria-pressed="true">Sound on</button>
-      <p class="privacy-note">Cookieless aggregate page-view analytics on / and /play/ are collected by Vercel.</p>
+      <div class="chrome-top-end">
+        <button type="button" class="sound-toggle" id="sound-toggle" aria-pressed="true">Sound on</button>
+        <details class="privacy-disclosure">
+          <summary class="privacy-summary">Privacy</summary>
+          <p class="privacy-note">Cookieless aggregate page-view analytics on / and /play/ are collected by Vercel.</p>
+        </details>
+      </div>
     </div>
 
     <button type="button" class="pan-arrow pan-left" id="pan-left" aria-label="Look left" hidden>‹</button>
