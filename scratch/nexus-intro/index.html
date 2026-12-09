@@ -14,6 +14,7 @@
   <meta name="twitter:title" content="Time Nexus · Temporal Tides" />
   <meta name="twitter:description" content="An interactive intro set in the Time Nexus, played in your browser, from the world where time is subjective and mental health conditions are superpowers." />
   <link rel="stylesheet" href="/src/styles.css" />
+  <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
   <div id="app" data-lens="vibrion" data-at="room">
@@ -24,7 +25,13 @@
       <button type="button" class="back-btn" id="back-btn" hidden>
         <span aria-hidden="true">‹</span> Room
       </button>
-      <button type="button" class="sound-toggle" id="sound-toggle" aria-pressed="true">Sound on</button>
+      <div class="chrome-top-end">
+        <button type="button" class="sound-toggle" id="sound-toggle" aria-pressed="true">Sound on</button>
+        <details class="privacy-disclosure">
+          <summary class="privacy-summary">Privacy</summary>
+          <p class="privacy-note">Cookieless, aggregate page-view analytics are collected by Vercel.</p>
+        </details>
+      </div>
     </div>
 
     <button type="button" class="pan-arrow pan-left" id="pan-left" aria-label="Look left" hidden>‹</button>

@@ -738,3 +738,30 @@ button.DocSearch-Button,
     max-width: 100%;
   }
 }
+
+/* Site-wide analytics privacy (layout-bottom; footer hidden on sidebar doc pages) */
+.tt-analytics-privacy {
+  margin: 0;
+  padding: 1.25rem 1.5rem max(1.25rem, var(--tt-safe-bottom));
+  border-top: 1px solid var(--vp-c-gutter);
+  background-color: var(--vp-c-bg);
+  text-align: center;
+  line-height: 1.5;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--vp-c-text-2);
+}
+
+@media (min-width: 60rem) {
+  .Layout:has(.VPNavBar.has-sidebar) .tt-analytics-privacy {
+    margin-left: var(--vp-sidebar-width);
+    width: auto;
+    box-sizing: border-box;
+  }
+}
+
+@media (min-width: 90rem) {
+  .Layout:has(.VPNavBar.has-sidebar) .tt-analytics-privacy {
+    margin-left: calc((100% - (var(--vp-layout-max-width) - 4rem)) / 2 + var(--vp-sidebar-width) - 2rem);
+  }
+}
