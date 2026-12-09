@@ -95,11 +95,76 @@ button:focus-visible {
   right: 0;
   z-index: 4;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
+  gap: 0.5rem;
   padding: var(--pad);
   padding-top: max(var(--pad), env(safe-area-inset-top, 0px));
   pointer-events: none;
+}
+
+.chrome-top-end {
+  margin-left: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.3rem;
+  pointer-events: none;
+}
+
+.chrome-top-end > * {
+  pointer-events: auto;
+}
+
+.privacy-disclosure {
+  position: relative;
+  font-size: 0.75rem;
+}
+
+.privacy-summary {
+  list-style: none;
+  cursor: pointer;
+  min-height: 28px;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid rgba(116, 123, 255, 0.35);
+  background: rgba(12, 14, 26, 0.88);
+  color: var(--text-muted);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.privacy-summary::-webkit-details-marker {
+  display: none;
+}
+
+.privacy-summary::after {
+  content: '';
+}
+
+.privacy-summary:focus-visible {
+  outline: 2px solid var(--lens);
+  outline-offset: 2px;
+}
+
+.privacy-note {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  right: 0;
+  z-index: 6;
+  width: max-content;
+  max-width: min(17rem, calc(100vw - 2 * var(--pad)));
+  margin: 0;
+  padding: 0.45rem 0.6rem;
+  text-align: left;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--text);
+  background: rgba(8, 10, 18, 0.96);
+  border: 1px solid rgba(116, 123, 255, 0.4);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
 }
 
 .back-btn,

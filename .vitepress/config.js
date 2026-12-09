@@ -1,11 +1,19 @@
 import { defineConfig } from 'vitepress'
 
+const vercelAnalytics = Boolean(process.env.VERCEL)
+
 export default defineConfig({
   title: 'Temporal Tides',
   description: 'A narrative universe where time is subjective and mental health conditions are superpowers',
   
   // Base path: '/' for Vercel, '/TemporalTides/' for GitHub Pages
-  base: process.env.VERCEL ? '/' : '/TemporalTides/',
+  base: vercelAnalytics ? '/' : '/TemporalTides/',
+
+  vite: {
+    define: {
+      __VERCEL_ANALYTICS__: JSON.stringify(vercelAnalytics),
+    },
+  },
   
   // Source directory (explicit)
   srcDir: './',
@@ -64,6 +72,9 @@ export default defineConfig({
     ['meta', { property: 'og:image:alt', content: 'Temporal Tides — A narrative universe where time is subjective and mental health conditions are superpowers' }],
     ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
     ['meta', { name: 'twitter:image', content: 'https://temporaltides.com/assets/og-card.png' }],
+    ...(vercelAnalytics
+      ? [['script', { defer: '', src: '/_vercel/insights/script.js' }]]
+      : [])
   ],
 
   themeConfig: {
@@ -262,5 +273,5 @@ export default defineConfig({
       prev: 'Previous',
       next: 'Next'
     }
-  }
+  },
 })
