@@ -66,6 +66,12 @@ export default defineConfig({
     ['meta', { name: 'theme-color', content: '#646cff' }],
     ['meta', { property: 'og:title', content: 'Temporal Tides World Bible' }],
     ['meta', { property: 'og:description', content: 'Where time is subjective and mental health conditions are superpowers' }],
+    ['meta', { property: 'og:image', content: 'https://temporaltides.com/assets/og-card.png' }],
+    ['meta', { property: 'og:image:width', content: '1200' }],
+    ['meta', { property: 'og:image:height', content: '630' }],
+    ['meta', { property: 'og:image:alt', content: 'Temporal Tides — A narrative universe where time is subjective and mental health conditions are superpowers' }],
+    ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
+    ['meta', { name: 'twitter:image', content: 'https://temporaltides.com/assets/og-card.png' }],
     ...(vercelAnalytics
       ? [['script', { defer: '', src: '/_vercel/insights/script.js' }]]
       : [])

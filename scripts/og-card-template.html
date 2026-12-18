@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>OG card render</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1200px;
+      height: 630px;
+      overflow: hidden;
+    }
+    body {
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: linear-gradient(135deg, #0f1224 0%, #1a1f3a 42%, #12152b 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    body::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 70% 55% at 50% 42%, rgba(100, 108, 255, 0.32) 0%, transparent 58%),
+        radial-gradient(ellipse 55% 45% at 78% 72%, rgba(139, 92, 246, 0.2) 0%, transparent 52%);
+      pointer-events: none;
+    }
+    .card {
+      position: relative;
+      z-index: 1;
+      width: 1000px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 36px;
+      padding: 0 48px;
+    }
+    .title {
+      font-size: 72px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.08;
+      background: linear-gradient(120deg, #646cff 0%, #747bff 55%, #8b5cf6 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .tagline {
+      max-width: 920px;
+      font-size: 36px;
+      font-weight: 500;
+      line-height: 1.38;
+      color: rgba(235, 235, 245, 0.9);
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1 class="title">Temporal Tides</h1>
+    <p class="tagline">A narrative universe where time is subjective and mental health conditions are superpowers</p>
+  </div>
+</body>
+</html>
