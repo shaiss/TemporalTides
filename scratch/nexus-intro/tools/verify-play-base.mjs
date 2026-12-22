@@ -23,13 +23,18 @@ try {
     const pt = window.__nexusDebug.propScreenPoint('gate');
     if (!pt) return { ok: false, reason: 'no propScreenPoint' };
     const id = chamber.picker.pick(pt.x, pt.y);
-    const gateMeshes = chamber.targets.filter((m) => m.userData?.propId === 'gate');
-    const heroAttached = Boolean(chamber.gate._heroModel);
+    const heroMeshes = [];
+    chamber.gate._heroModel?.traverse((o) => {
+      if (o.isMesh) heroMeshes.push(o);
+    });
+    const targetSet = new Set(chamber.targets);
+    const heroMeshesInTargets =
+      heroMeshes.length > 0 && heroMeshes.every((m) => targetSet.has(m));
     return {
-      ok: id === 'gate' && heroAttached && gateMeshes.length > 1,
+      ok: id === 'gate' && heroMeshesInTargets,
       pickId: id,
-      heroAttached,
-      gateMeshCount: gateMeshes.length,
+      heroMeshesInTargets,
+      heroMeshCount: heroMeshes.length,
     };
   });
   console.log(JSON.stringify({ url, upgraded, gatePick, errors }, null, 2));

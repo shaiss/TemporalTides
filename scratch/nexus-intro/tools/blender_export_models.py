@@ -71,9 +71,11 @@ def add_hollow_arch_extrude():
     bm = bmesh.new()
     outer = arch_outline_xy(OUTER_HW, STRAIGHT)
     inner = list(reversed(arch_outline_xy(INNER_HW, STRAIGHT)))
-    # Profile in Blender XZ (Three XY); y = 0 is the gate front plane.
-    vo = [bm.verts.new((x, 0.0, z)) for x, z in outer]
-    vi = [bm.verts.new((x, 0.0, z)) for x, z in inner]
+    # Profile in Blender XZ (Three XY). Start at y=+DEPTH/2 so extrusion to y=−DEPTH/2
+    # matches gate.js archGeo.translate(0, 0, -depth/2) → Three Z ∈ [−DEPTH/2, +DEPTH/2].
+    y0 = DEPTH / 2
+    vo = [bm.verts.new((x, y0, z)) for x, z in outer]
+    vi = [bm.verts.new((x, y0, z)) for x, z in inner]
     bm.faces.new(vo + vi)
 
     ret = bmesh.ops.extrude_face_region(bm, geom=bm.faces[:])
