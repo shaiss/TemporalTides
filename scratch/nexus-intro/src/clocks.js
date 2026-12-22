@@ -49,11 +49,17 @@ export class NexusClocks {
       emissive: 0xffffff,
       emissiveMap,
       emissiveIntensity: 1.1,
-      roughness: 0.35,
-      metalness: 0.2,
+      roughness: 0.78,
+      metalness: 0.12,
+      envMapIntensity: 0.12,
     });
-    const backMat = structureMaterial(0x1a2142, { metalness: 0.7 });
-    const bezelMat = structureMaterial(ROOM.silver, { metalness: 0.95, roughness: 0.18, clearcoat: 0.4 });
+    const backMat = structureMaterial(0x1a2142, { metalness: 0.55, roughness: 0.52, envMapIntensity: 0.14, clearcoat: 0.15 });
+    const bezelMat = structureMaterial(ROOM.silver, {
+      metalness: 0.88,
+      roughness: 0.38,
+      clearcoat: 0.22,
+      envMapIntensity: 0.3,
+    });
 
     this.clocks = STEP_ORDER.map((charId, i) => {
       const root = new THREE.Group();
@@ -133,12 +139,26 @@ export class NexusClocks {
     this._shellTemplate = null;
   }
 
-  async attachShellModel(material) {
+  async attachShellModel() {
     if (this._shellTemplate) return;
     const { loadGltf } = await import('./chamberAssets.js');
     this._shellTemplate = await loadGltf('assets/models/nexus_clock_shell.glb');
+    const shellBezelMat = structureMaterial(ROOM.silver, {
+      metalness: 0.88,
+      roughness: 0.38,
+      clearcoat: 0.22,
+      envMapIntensity: 0.3,
+    });
+    const shellBackMat = structureMaterial(0x1a2142, {
+      metalness: 0.5,
+      roughness: 0.55,
+      clearcoat: 0.12,
+      envMapIntensity: 0.14,
+    });
     this._shellTemplate.traverse((o) => {
-      if (o.isMesh) o.material = material.clone();
+      if (!o.isMesh) return;
+      const isBezel = o.name === 'ClockBezel' || o.name === 'ClockCap';
+      o.material = (isBezel ? shellBezelMat : shellBackMat).clone();
     });
     this.clocks.forEach((c) => {
       const shell = this._shellTemplate.clone(true);

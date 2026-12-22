@@ -113,7 +113,7 @@ export async function applyChamberVisualUpgrade(renderer, scene, ctx) {
     await Promise.all([
       placeCentralDais(scene, daisMat, accentMat),
       gate?.attachHeroModel?.(),
-      clocks?.attachShellModel?.(structureMaterial(ROOM.silver, { metalness: 0.92, roughness: 0.2, envMapIntensity: 1.05 })),
+      clocks?.attachShellModel?.(),
     ]);
 
     scene.environmentIntensity = 0.42;

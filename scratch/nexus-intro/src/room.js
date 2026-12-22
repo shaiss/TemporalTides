@@ -312,7 +312,7 @@ export function buildRoom(scene, renderer) {
       floorMat.color.copy(floor.color);
       floorMat.roughness = 1;
       floorMat.metalness = 0.08;
-      floorMat.envMapIntensity = 0.62;
+      floorMat.envMapIntensity = 0.35;
       wallMat.map = wall.map;
       wallMat.normalMap = wall.normalMap;
       wallMat.roughnessMap = wall.roughnessMap;
