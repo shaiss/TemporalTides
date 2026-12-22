@@ -17,8 +17,23 @@ try {
   await page.goto(url, { waitUntil: 'networkidle', timeout: 90000 });
   await page.waitForFunction(() => window.__nexusDebug?.chamber?.visualReady, null, { timeout: 60000 });
   const upgraded = await page.evaluate(async () => window.__nexusDebug.chamber.visualReady);
-  console.log(JSON.stringify({ url, upgraded, errors }, null, 2));
-  const ok = upgraded?.ok && errors.length === 0;
+  const gatePick = await page.evaluate(async () => {
+    await window.__nexusDebug.chamber.visualReady;
+    const chamber = window.__nexusDebug.chamber;
+    const pt = window.__nexusDebug.propScreenPoint('gate');
+    if (!pt) return { ok: false, reason: 'no propScreenPoint' };
+    const id = chamber.picker.pick(pt.x, pt.y);
+    const gateMeshes = chamber.targets.filter((m) => m.userData?.propId === 'gate');
+    const heroAttached = Boolean(chamber.gate._heroModel);
+    return {
+      ok: id === 'gate' && heroAttached && gateMeshes.length > 1,
+      pickId: id,
+      heroAttached,
+      gateMeshCount: gateMeshes.length,
+    };
+  });
+  console.log(JSON.stringify({ url, upgraded, gatePick, errors }, null, 2));
+  const ok = upgraded?.ok && gatePick?.ok && errors.length === 0;
   process.exitCode = ok ? 0 : 1;
 } finally {
   await browser.close();
