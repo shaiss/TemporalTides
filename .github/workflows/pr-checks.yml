@@ -98,8 +98,6 @@ jobs:
             prose:
               - '**/*.md'
               - '**/*.mdc'
-              # scratch/ is foil (playable, not canon) — skip costly world-bible judge
-              - '!scratch/**'
 
       - name: Run Claude editorial review
         id: judge

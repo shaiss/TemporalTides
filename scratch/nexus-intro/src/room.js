@@ -316,10 +316,13 @@ export function buildRoom(scene, renderer) {
       wallMat.map = wall.map;
       wallMat.normalMap = wall.normalMap;
       wallMat.roughnessMap = wall.roughnessMap;
-      wallMat.color.copy(wall.color);
+      wallMat.color.copy(wall.color).multiplyScalar(0.72);
       wallMat.roughness = 1;
-      wallMat.metalness = 0.12;
-      wallMat.envMapIntensity = 0.78;
+      wallMat.metalness = 0.08;
+      wallMat.envMapIntensity = 0.48;
+      wallMat.emissiveIntensity = Math.min(wallMat.emissiveIntensity, 0.38);
+      floorMat.needsUpdate = true;
+      wallMat.needsUpdate = true;
     },
     crystals: clusters,
     outlier: clusters.find((c) => c.outlier)?.group ?? null,

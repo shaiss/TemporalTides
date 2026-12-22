@@ -11,30 +11,33 @@ const browser = await chromium.launch({
   args: ['--use-angle=swiftshader', '--use-gl=angle', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
 });
 const errors = [];
-const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-page.on('pageerror', (e) => errors.push(String(e)));
+try {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  page.on('pageerror', (e) => errors.push(String(e)));
 
-await page.goto(url, { waitUntil: 'networkidle', timeout: 60000 });
-await page.waitForFunction(() => window.__nexusDebug?.view?.(), null, { timeout: 30000 });
-await page
-  .waitForFunction(() => window.__nexusDebug?.chamber?.visualReady?.then?.(() => true), null, { timeout: 45000 })
-  .catch(() => {});
-await page.waitForTimeout(2500);
+  await page.goto(url, { waitUntil: 'networkidle', timeout: 60000 });
+  await page.waitForFunction(() => window.__nexusDebug?.view?.(), null, { timeout: 30000 });
+  await page
+    .waitForFunction(() => window.__nexusDebug?.chamber?.visualReady?.then?.(() => true), null, { timeout: 45000 })
+    .catch(() => {});
+  await page.waitForTimeout(2500);
 
-const shot = async (name) => {
-  await page.waitForTimeout(900);
-  await page.screenshot({ path: join(outDir, `${name}.png`) });
-};
+  const shot = async (name) => {
+    await page.waitForTimeout(900);
+    await page.screenshot({ path: join(outDir, `${name}.png`) });
+  };
 
-await shot('00-default');
-for (const id of ['anne', 'maya', 'eli', 'vibrion']) {
-  await page.locator(`.team .portrait[data-id="${id}"]`).click();
-  await page.waitForTimeout(400);
-  await shot(`lens-${id}`);
+  await shot('00-default');
+  for (const id of ['anne', 'maya', 'eli', 'vibrion']) {
+    await page.locator(`.team .portrait[data-id="${id}"]`).click();
+    await page.waitForTimeout(400);
+    await shot(`lens-${id}`);
+  }
+
+  writeFileSync(join(outDir, 'meta.json'), JSON.stringify({ url, errors }, null, 2));
+  console.log(`Saved to ${outDir}, console errors: ${errors.length}`);
+  errors.slice(0, 10).forEach((e) => console.log(' !', e));
+} finally {
+  await browser.close();
 }
-
-writeFileSync(join(outDir, 'meta.json'), JSON.stringify({ url, errors }, null, 2));
-console.log(`Saved to ${outDir}, console errors: ${errors.length}`);
-errors.slice(0, 10).forEach((e) => console.log(' !', e));
-await browser.close();

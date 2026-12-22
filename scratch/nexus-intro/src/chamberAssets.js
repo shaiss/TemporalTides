@@ -134,7 +134,8 @@ async function placeCentralDais(scene, diskMat, rimMat) {
     let i = 0;
     model.traverse((o) => {
       if (!o.isMesh) return;
-      o.material = i++ === 0 ? diskMat.clone() : rimMat.clone();
+      const isRing = o.name === 'DaisRing';
+      o.material = isRing ? rimMat.clone() : diskMat.clone();
       o.receiveShadow = true;
     });
     group.add(model);

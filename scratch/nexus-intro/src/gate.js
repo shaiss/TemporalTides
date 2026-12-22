@@ -144,7 +144,7 @@ export class NexusGate {
 
     // Plinth steps (hidden once hero GLB loads).
     const stepMat = structureMaterial(0x1d2546, { metalness: 0.6 });
-    this._proceduralHero = [this.arch];
+    this._proceduralHeroSteps = [];
     [
       [g.outerHalfW * 2 + 1.2, 0.16, 2.0, 0.08],
       [g.outerHalfW * 2 + 0.4, 0.14, 1.4, 0.23],
@@ -153,7 +153,7 @@ export class NexusGate {
       step.position.set(0, y, 0.25);
       step.receiveShadow = true;
       this.group.add(step);
-      this._proceduralHero.push(step);
+      this._proceduralHeroSteps.push(step);
     });
 
     // Glowing rims on the opening + outer edge.
@@ -228,24 +228,23 @@ export class NexusGate {
     if (this._heroModel) return;
     const { loadGltf } = await import('./chamberAssets.js');
     const model = await loadGltf('assets/models/gate_arch.glb');
+    const pickMeshes = [];
     model.traverse((o) => {
       if (!o.isMesh) return;
       o.material = this.archMat;
       o.castShadow = true;
       o.receiveShadow = true;
+      o.userData.propId = 'gate';
+      pickMeshes.push(o);
     });
     this.group.add(model);
     this._heroModel = model;
-    this._proceduralHero.forEach((m) => {
+    this._proceduralHeroSteps.forEach((m) => {
       m.visible = false;
     });
-    // Invisible pick volume so tap targets stay stable.
-    if (!this._pickProxy) {
-      this._pickProxy = this.arch.clone();
-      this._pickProxy.material = new THREE.MeshBasicMaterial({ visible: false });
-      this._pickProxy.visible = false;
-      this.group.add(this._pickProxy);
-    }
+    this.arch.visible = false;
+    // Keep arch + membrane targets; hero shells replace arch for raycasts.
+    this.targets = [...pickMeshes, this.membrane];
   }
 
   /** active: 0 mirror … 1 open membrane. */
