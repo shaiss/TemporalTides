@@ -2,15 +2,20 @@
 """
 Headless Blender: export gate arch + nexus clock shell GLBs (Z-up authoring).
 
-glTF export maps Blender (X, Y, Z) → Three.js (X, Z, −Y). Helpers below place
-geometry using the same local space as gate.js / clocks.js (Y-up, gate group origin).
+glTF export maps Blender (X, Y, Z) → Three.js (X, Z, −Y). Helpers place geometry
+in the same local space as gate.js / clocks.js (Y-up, gate group origin).
 """
 import bpy
+import bmesh
 import math
 import os
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "public", "assets", "models")
 os.makedirs(OUT, exist_ok=True)
+
+# gate.js / LAYOUT.gate
+OUTER_HW, INNER_HW, STRAIGHT, DEPTH = 3.05, 2.2, 2.55, 0.7
+BEVEL_SIZE = 0.07
 
 
 def reset():
@@ -32,13 +37,25 @@ def export_gltf(name):
 
 
 def tloc(tx, ty, tz):
-    """Three.js (x, y, z) → Blender location (Z-up, glTF exporter)."""
+    """Three.js (x, y, z) → Blender location."""
     return (tx, -tz, ty)
 
 
 def tscale(sx, sy, sz):
     """Axis-aligned scale in Three space → Blender scale."""
     return (sx, sz, sy)
+
+
+def arch_outline_xy(half_w, straight, arc_segments=64):
+    """gate.js archShape points in Three XY (x horizontal, y vertical)."""
+    pts = [(-half_w, 0.0)]
+    pts.append((-half_w, straight))
+    for i in range(arc_segments + 1):
+        t = i / arc_segments
+        ang = math.pi * (1.0 - t)
+        pts.append((math.cos(ang) * half_w, straight + math.sin(ang) * half_w))
+    pts.append((half_w, 0.0))
+    return pts
 
 
 def add_box_three(tx, ty, tz, sx, sy, sz):
@@ -49,40 +66,73 @@ def add_box_three(tx, ty, tz, sx, sy, sz):
     return obj
 
 
-# —— Gate (matches LAYOUT.gate + procedural boxes in gate.js) ——
+def add_hollow_arch_extrude():
+    """Hollow arch ring + jambs profile extruded along Three +Z (Blender −Y)."""
+    bm = bmesh.new()
+    outer = arch_outline_xy(OUTER_HW, STRAIGHT)
+    inner = list(reversed(arch_outline_xy(INNER_HW, STRAIGHT)))
+    # Profile in Blender XZ (Three XY); y = 0 is the gate front plane.
+    vo = [bm.verts.new((x, 0.0, z)) for x, z in outer]
+    vi = [bm.verts.new((x, 0.0, z)) for x, z in inner]
+    bm.faces.new(vo + vi)
+
+    ret = bmesh.ops.extrude_face_region(bm, geom=bm.faces[:])
+    extruded = [e for e in ret["geom"] if isinstance(e, bmesh.types.BMVert)]
+    bmesh.ops.translate(bm, verts=extruded, vec=(0.0, -DEPTH, 0.0))
+
+    # Light bevel on exposed edges (matches ExtrudeGeometry bevel ~0.07).
+    bmesh.ops.bevel(bm, geom=bm.edges[:], offset=BEVEL_SIZE, segments=2, affect="EDGES")
+
+    mesh = bpy.data.meshes.new("GateArchFrame")
+    bm.to_mesh(mesh)
+    bm.free()
+    obj = bpy.data.objects.new("GateArchFrame", mesh)
+    bpy.context.collection.objects.link(obj)
+    bpy.context.view_layer.objects.active = obj
+    obj.select_set(True)
+    return obj
+
+
+def clock_face_torus(location_three, major_r, minor_r, segments_major=96, segments_minor=18):
+    """Torus ring in Three XY (bezel facing +Z); Blender needs 90° X vs floor ring."""
+    bpy.ops.mesh.primitive_torus_add(
+        major_radius=major_r,
+        minor_radius=minor_r,
+        major_segments=segments_major,
+        minor_segments=segments_minor,
+        location=tloc(*location_three),
+    )
+    obj = bpy.context.active_object
+    obj.rotation_euler = (math.pi / 2, 0, 0)
+    bpy.ops.object.transform_apply(rotation=True)
+    return obj
+
+
+# —— Gate: hollow arch frame + plinth steps ——
 reset()
-outer_hw, straight, depth = 3.05, 2.55, 0.7
-
-add_box_three(-(outer_hw + 0.2), straight * 0.5, depth * 0.5, 0.5, straight + 0.5, depth)
-add_box_three(outer_hw + 0.2, straight * 0.5, depth * 0.5, 0.5, straight + 0.5, depth)
-# Lintel block (curved extruded arch stays procedural in gate.js for exact membrane fit).
-add_box_three(0, straight + outer_hw * 0.42, depth * 0.5, outer_hw * 2 + 0.6, outer_hw * 0.75, depth)
-
-for w, h, d, y in [(outer_hw * 2 + 1.2, 0.16, 2.0, 0.08), (outer_hw * 2 + 0.4, 0.14, 1.4, 0.23)]:
+add_hollow_arch_extrude()
+for w, h, d, y in [
+    (OUTER_HW * 2 + 1.2, 0.16, 2.0, 0.08),
+    (OUTER_HW * 2 + 0.4, 0.14, 1.4, 0.23),
+]:
     add_box_three(0, y, 0.25, w, h, d)
-
 bpy.ops.object.select_all(action="SELECT")
 export_gltf("gate_arch.glb")
 
-# —— Clock shell (face in Three XY, thickness along +Z) ——
+# —— Clock shell (face normal +Three Z) ——
 reset()
-
-# Cylinder axis along Blender +Y → exported disk normal ≈ +Three Z.
 bpy.ops.mesh.primitive_cylinder_add(radius=0.9, depth=0.14, vertices=64, location=(0, 0, 0))
 back = bpy.context.active_object
+back.name = "ClockBack"
 back.rotation_euler = (math.pi / 2, 0, 0)
 bpy.ops.object.transform_apply(rotation=True)
 
-bpy.ops.mesh.primitive_torus_add(
-    major_radius=0.84,
-    minor_radius=0.08,
-    major_segments=96,
-    minor_segments=18,
-    location=tloc(0, 0, 0.075),
-)
+clock_face_torus((0, 0, 0.075), 0.84, 0.08)
+bpy.context.active_object.name = "ClockBezel"
 
 bpy.ops.mesh.primitive_cylinder_add(radius=0.055, depth=0.05, vertices=20, location=tloc(0, 0, 0.13))
 cap = bpy.context.active_object
+cap.name = "ClockCap"
 cap.rotation_euler = (math.pi / 2, 0, 0)
 bpy.ops.object.transform_apply(rotation=True)
 
@@ -91,17 +141,14 @@ export_gltf("nexus_clock_shell.glb")
 
 # —— Central dais: disk + rim flat on Three XZ floor ——
 reset()
-
 bpy.ops.mesh.primitive_cylinder_add(
     radius=2.85,
     depth=0.07,
     vertices=96,
     location=tloc(0, 0.035, 0),
 )
-disk = bpy.context.active_object
-disk.name = "DaisDisk"
+bpy.context.active_object.name = "DaisDisk"
 
-# Default torus in Blender XY = horizontal ring on floor after export (no extra rotation).
 bpy.ops.mesh.primitive_torus_add(
     major_radius=2.78,
     minor_radius=0.055,
