@@ -96,6 +96,9 @@ export class NexusClocks {
         charId,
         stepHex,
         root,
+        back,
+        bezel,
+        cap,
         hour,
         minute,
         handMat,
@@ -127,6 +130,23 @@ export class NexusClocks {
     this.group.scale.setScalar(off.scale);
     this._layoutLocals(true);
     scene.add(this.group);
+    this._shellTemplate = null;
+  }
+
+  async attachShellModel(material) {
+    if (this._shellTemplate) return;
+    const { loadGltf } = await import('./chamberAssets.js');
+    this._shellTemplate = await loadGltf('assets/models/nexus_clock_shell.glb');
+    this._shellTemplate.traverse((o) => {
+      if (o.isMesh) o.material = material.clone();
+    });
+    this.clocks.forEach((c) => {
+      const shell = this._shellTemplate.clone(true);
+      c.root.add(shell);
+      c.back.visible = false;
+      c.bezel.visible = false;
+      c.cap.visible = false;
+    });
   }
 
   sync({ atGate, gateStep, sealed, playing = false }) {

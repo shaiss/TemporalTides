@@ -12,6 +12,7 @@ import { PostFX, detectQuality } from './post.js';
 import { SparkSchedule } from './sparks.js';
 import { PLACE_FOCUS, LAYOUT } from './layout.js';
 import { CHARACTER, ROOM } from './palette.js';
+import { applyChamberVisualUpgrade } from './chamberAssets.js';
 
 const GATE_POINT = new THREE.Vector3(...LAYOUT.gate.center);
 const _v = new THREE.Vector3();
@@ -116,6 +117,12 @@ export class NexusChamber {
     }
     this._onResize();
     this.renderer.setAnimationLoop(() => this._frame());
+
+    this.visualReady = applyChamberVisualUpgrade(this.renderer, this.scene, {
+      room: this.room,
+      gate: this.gate,
+      clocks: this.clocks,
+    });
   }
 
   // —— Game → chamber ——
