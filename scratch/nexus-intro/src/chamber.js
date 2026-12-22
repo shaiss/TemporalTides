@@ -12,6 +12,7 @@ import { PostFX, detectQuality } from './post.js';
 import { SparkSchedule } from './sparks.js';
 import { PLACE_FOCUS, LAYOUT } from './layout.js';
 import { CHARACTER, ROOM } from './palette.js';
+import { applyChamberVisualUpgrade } from './chamberAssets.js';
 
 const GATE_POINT = new THREE.Vector3(...LAYOUT.gate.center);
 const _v = new THREE.Vector3();
@@ -80,7 +81,7 @@ export class NexusChamber {
     this.room.onChime = (events, info) => this.onChime?.(events, info);
     this.lenses = new LensSystem(this.scene);
     this.motes = new TemporalMotes(this.scene, this.post.settings.motes);
-    this.targets = [...this.props.targets, ...this.clocks.targets, ...this.gate.targets];
+    this.refreshTargets();
 
     this.post.onTierChange = (tier, s) => {
       this.room.setShadowMapSize(s.shadowMap);
@@ -116,6 +117,20 @@ export class NexusChamber {
     }
     this._onResize();
     this.renderer.setAnimationLoop(() => this._frame());
+
+    this.visualReady = applyChamberVisualUpgrade(this.renderer, this.scene, {
+      room: this.room,
+      gate: this.gate,
+      clocks: this.clocks,
+    }).then((result) => {
+      this.refreshTargets();
+      return result;
+    });
+  }
+
+  /** Rebuild tap raycast list after async hero GLBs replace gate (or other) pick meshes. */
+  refreshTargets() {
+    this.targets = [...this.props.targets, ...this.clocks.targets, ...this.gate.targets];
   }
 
   // —— Game → chamber ——

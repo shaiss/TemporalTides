@@ -14,7 +14,7 @@ import { floorInlayTexture, mulberry32, wallSeamTexture } from './textures.js';
 export function configureRoomRenderer(renderer) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = 1.08;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 }
@@ -158,7 +158,8 @@ export function buildRoom(scene, renderer) {
 
   // Image-based reflections for crystal / metal (generic studio env, kept dim).
   const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  const fallbackEnv = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environment = fallbackEnv;
   scene.environmentIntensity = 0.22;
   pmrem.dispose();
 
@@ -166,7 +167,7 @@ export function buildRoom(scene, renderer) {
   const hemi = new THREE.HemisphereLight(0xa3b0ff, 0x0b0e1c, 0.75);
   scene.add(hemi);
 
-  const key = new THREE.DirectionalLight(0xf0f3ff, 1.55);
+  const key = new THREE.DirectionalLight(0xe8ecff, 1.65);
   key.position.set(4.5, 12, 8.5);
   key.target.position.set(0, 0, -2);
   key.castShadow = true;
@@ -181,7 +182,7 @@ export function buildRoom(scene, renderer) {
   key.shadow.normalBias = 0.02;
   scene.add(key, key.target);
 
-  const rim = new THREE.SpotLight(0x7f8cff, 220, 30, Math.PI / 5, 0.6, 1.6);
+  const rim = new THREE.SpotLight(0x747bff, 240, 32, Math.PI / 5, 0.55, 1.5);
   rim.position.set(-7, 9, -8);
   rim.target.position.set(1, 0, 1);
   scene.add(rim, rim.target);
@@ -304,6 +305,25 @@ export function buildRoom(scene, renderer) {
     floorMat,
     wallMat,
     keyLight: key,
+    applyPbrMaterials({ floor, wall }) {
+      floorMat.map = floor.map;
+      floorMat.normalMap = floor.normalMap;
+      floorMat.roughnessMap = floor.roughnessMap;
+      floorMat.color.copy(floor.color);
+      floorMat.roughness = 1;
+      floorMat.metalness = 0.08;
+      floorMat.envMapIntensity = 0.35;
+      wallMat.map = wall.map;
+      wallMat.normalMap = wall.normalMap;
+      wallMat.roughnessMap = wall.roughnessMap;
+      wallMat.color.copy(wall.color).multiplyScalar(0.72);
+      wallMat.roughness = 1;
+      wallMat.metalness = 0.08;
+      wallMat.envMapIntensity = 0.48;
+      wallMat.emissiveIntensity = Math.min(wallMat.emissiveIntensity, 0.38);
+      floorMat.needsUpdate = true;
+      wallMat.needsUpdate = true;
+    },
     crystals: clusters,
     outlier: clusters.find((c) => c.outlier)?.group ?? null,
     /** Ring the crystals now; `inPhase` = the single in-tune chime at the seal. */

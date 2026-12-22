@@ -142,8 +142,9 @@ export class NexusGate {
     this.arch.receiveShadow = true;
     this.group.add(this.arch);
 
-    // Plinth steps.
+    // Plinth steps (hidden once hero GLB loads).
     const stepMat = structureMaterial(0x1d2546, { metalness: 0.6 });
+    this._proceduralHeroSteps = [];
     [
       [g.outerHalfW * 2 + 1.2, 0.16, 2.0, 0.08],
       [g.outerHalfW * 2 + 0.4, 0.14, 1.4, 0.23],
@@ -152,6 +153,7 @@ export class NexusGate {
       step.position.set(0, y, 0.25);
       step.receiveShadow = true;
       this.group.add(step);
+      this._proceduralHeroSteps.push(step);
     });
 
     // Glowing rims on the opening + outer edge.
@@ -219,6 +221,30 @@ export class NexusGate {
 
     scene.add(this.group);
     this.targets = [this.arch, this.membrane];
+    this._heroModel = null;
+  }
+
+  async attachHeroModel() {
+    if (this._heroModel) return;
+    const { loadGltf } = await import('./chamberAssets.js');
+    const model = await loadGltf('assets/models/gate_arch.glb');
+    const pickMeshes = [];
+    model.traverse((o) => {
+      if (!o.isMesh) return;
+      o.material = this.archMat;
+      o.castShadow = true;
+      o.receiveShadow = true;
+      o.userData.propId = 'gate';
+      pickMeshes.push(o);
+    });
+    this.group.add(model);
+    this._heroModel = model;
+    this._proceduralHeroSteps.forEach((m) => {
+      m.visible = false;
+    });
+    this.arch.visible = false;
+    // Keep arch + membrane targets; hero shells replace arch for raycasts.
+    this.targets = [...pickMeshes, this.membrane];
   }
 
   /** active: 0 mirror … 1 open membrane. */
@@ -256,7 +282,11 @@ export class NexusGate {
       .copy(this.rimMat.userData.baseColor)
       .lerp(new THREE.Color(ROOM.warning), this.warn * 0.8)
       .multiplyScalar(3.0 + this.active * 1.6 + breathe * 0.6 + this.hover * 2.5 + this.pulse * 3);
-    this.archMat.emissiveIntensity = 0.1 + this.active * 0.25 + this.hover * 0.2;
+    const archGlow = 0.1 + this.active * 0.25 + this.hover * 0.2;
+    this.archMat.emissiveIntensity = archGlow;
+    this._heroModel?.traverse((o) => {
+      if (o.isMesh && o.material?.emissive) o.material.emissiveIntensity = archGlow + this.active * 0.15;
+    });
     this.light.intensity = 7 + this.active * 12 + this.pulse * 22 + breathe * 2;
   }
 }
