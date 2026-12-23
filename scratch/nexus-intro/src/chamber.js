@@ -13,6 +13,8 @@ import { SparkSchedule } from './sparks.js';
 import { PLACE_FOCUS, LAYOUT } from './layout.js';
 import { CHARACTER, ROOM } from './palette.js';
 import { applyChamberVisualUpgrade } from './chamberAssets.js';
+import { ChallengeConduits } from './challengeConduits.js';
+import { ChallengePawns } from './challengePawns.js';
 
 const GATE_POINT = new THREE.Vector3(...LAYOUT.gate.center);
 const _v = new THREE.Vector3();
@@ -81,6 +83,9 @@ export class NexusChamber {
     this.room.onChime = (events, info) => this.onChime?.(events, info);
     this.lenses = new LensSystem(this.scene);
     this.motes = new TemporalMotes(this.scene, this.post.settings.motes);
+    this.challengeConduits = new ChallengeConduits(this.scene);
+    this.challengePawns = new ChallengePawns(this.scene);
+    this.challengeMode = false;
     this.refreshTargets();
 
     this.post.onTierChange = (tier, s) => {
@@ -191,6 +196,16 @@ export class NexusChamber {
   }
 
   // —— Feedback events (from main.js) ——
+  setChallengeMode(on, { conduits = false, step = null } = {}) {
+    this.challengeMode = on;
+    this.challengeConduits.setVisible(conduits);
+    this.challengeConduits.setStepHighlight(step);
+  }
+
+  challengeFailAt(step) {
+    this.challengeConduits.flashFail(step);
+  }
+
   feedback({ type, prop, charId }) {
     const color = CHARACTER[charId]?.flash ?? ROOM.temporalWhite;
     if (type === 'clear') {
@@ -355,6 +370,10 @@ export class NexusChamber {
       this.props.update(t, dt);
       this.clocks.update(t, dt);
       this.motes.update(t, dt, { active: v.lens, atGate, sealed: f.gateClear });
+      if (this.challengeMode) {
+        this.challengeConduits.update(dt, t);
+        this.challengePawns.update();
+      }
 
       const sync = f.gateClear ? 1 : atGate ? (v.gateStep / 4) * 0.5 : 0;
       this.room.update(t, dt, { sync, sealed: !!f.gateClear, ambientChimes: !(atGate && v.playing) && v.at !== 'end' });
