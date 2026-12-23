@@ -3,6 +3,7 @@ import { NexusGame, STATIONS, SLOT_COUNT } from './game.js';
 import { NexusChamber } from './chamber.js';
 import { NexusAudio } from './audio.js';
 import { Subtitles } from './subtitles.js';
+import { createOptionC, isOptionC } from './optionC.js';
 import anneImg from './assets/portraits/anne.webp';
 import mayaImg from './assets/portraits/maya.webp';
 import eliImg from './assets/portraits/eli.webp';
@@ -24,6 +25,11 @@ const slotsEl = document.getElementById('slots');
 const syncBtn = document.getElementById('sync-btn');
 const endingEl = document.getElementById('ending');
 const replayBtn = document.getElementById('replay-btn');
+const objectiveWrapEl = document.getElementById('challenge-objective-wrap');
+const objectiveEl = document.getElementById('challenge-objective');
+const verbEl = document.getElementById('challenge-verb');
+const captionEl = document.getElementById('execute-caption');
+const syncClimaxEl = document.getElementById('sync-climax');
 const placesEl = document.getElementById('places');
 const panLeft = document.getElementById('pan-left');
 const panRight = document.getElementById('pan-right');
@@ -40,6 +46,9 @@ let slotResults = [];
 let lastHover = null;
 // Ink settles the whole plan at once; the seal only shows when playback reaches it.
 let sealShown = false;
+/** @type {ReturnType<typeof createOptionC> | null} */
+let optionC = null;
+const USE_OPTION_C = isOptionC();
 
 const subtitles = new Subtitles(document.getElementById('subtitle'), {
   names: NAMES,
@@ -100,7 +109,12 @@ function back() {
 }
 
 function selectLens(id) {
-  if (!game || playing) return;
+  if (!game) return;
+  if (optionC) {
+    optionC.selectLens(id);
+    return;
+  }
+  if (playing) return;
   const lines = game.setLens(id);
   if (lines === null) return;
   audio.switchLens(id);
@@ -127,6 +141,10 @@ function act() {
 }
 
 function placeInSlot(slot, id) {
+  if (optionC) {
+    optionC.placeInSlot(slot, id);
+    return;
+  }
   if (playing || game.at !== 'gate') return;
   game.place(slot, id);
   slotResults = [];
@@ -135,6 +153,10 @@ function placeInSlot(slot, id) {
 }
 
 function clearSlot(slot) {
+  if (optionC) {
+    optionC.clearSlot(slot);
+    return;
+  }
   if (playing || game.at !== 'gate') return;
   game.clearSlot(slot);
   slotResults = [];
@@ -279,6 +301,11 @@ function renderPlaces(v, bound) {
 }
 
 function render() {
+  if (optionC) {
+    optionC.render();
+    renderPan();
+    return;
+  }
   const v = game.view();
   if (v.flags.gateClear && !sealShown) v.flags = { ...v.flags, gateClear: false };
   appEl.dataset.lens = v.lens;
@@ -307,7 +334,7 @@ function render() {
 }
 
 function renderPan() {
-  const show = Boolean(game) && chamber.canPan && !playing;
+  const show = Boolean(game) && chamber.canPan && !playing && !optionC;
   panLeft.hidden = !show;
   panRight.hidden = !show;
 }
@@ -328,7 +355,11 @@ function slotAt(x, y) {
 }
 
 window.addEventListener('pointerdown', (e) => {
-  if (!game || game.at !== 'gate' || playing || game.view().flags.gateClear || e.button !== 0) return;
+  if (!game || optionC?.playing() || e.button !== 0) return;
+  if (optionC) {
+    const cv = optionC.loop.view();
+    if (cv.phase !== 'plan' || cv.orderLocked) return;
+  } else if (game.at !== 'gate' || playing || game.view().flags.gateClear) return;
   const src = dragSource(e.target);
   if (!src) return;
   drag.active = { ...src, pointerId: e.pointerId, x0: e.clientX, y0: e.clientY, started: false, ghost: null, over: null };
@@ -373,8 +404,17 @@ function endDrag(e, cancelled = false) {
   const target = slotAt(e.clientX, e.clientY);
   if (target) {
     const to = Number(target.dataset.slot);
-    if (d.from != null && d.from !== to) {
-      // Moving a slot onto another swaps them.
+    if (optionC) {
+      const plan = optionC.loop.plan;
+      if (d.from != null && d.from !== to) {
+        const other = plan[to];
+        optionC.loop.swapOrPlace(d.from, to, d.id);
+        game.plan[to] = d.id;
+        if (other) game.plan[d.from] = other;
+        else game.plan[d.from] = null;
+        render();
+      } else if (d.from == null) placeInSlot(to, d.id);
+    } else if (d.from != null && d.from !== to) {
       const other = game.plan[to];
       game.place(to, d.id);
       if (other) game.place(d.from, other);
@@ -382,15 +422,15 @@ function endDrag(e, cancelled = false) {
       slotResults = [];
       render();
     } else if (d.from == null) placeInSlot(to, d.id);
-  } else if (d.from != null) clearSlot(d.from); // dragged out of the plan
+  } else if (d.from != null) clearSlot(d.from);
 }
 window.addEventListener('pointerup', (e) => endDrag(e));
 window.addEventListener('pointercancel', (e) => endDrag(e, true));
 
 // —— Controls ——
 backBtn.addEventListener('click', back);
-syncBtn.addEventListener('click', playPlan);
-replayBtn.addEventListener('click', replay);
+if (!USE_OPTION_C) syncBtn.addEventListener('click', playPlan);
+if (!USE_OPTION_C) replayBtn.addEventListener('click', replay);
 panLeft.addEventListener('click', () => chamber.panToward(-1));
 panRight.addEventListener('click', () => chamber.panToward(1));
 window.addEventListener('resize', renderPan);
@@ -423,8 +463,36 @@ buildTeam();
 InkController.fetchStory(`${import.meta.env.BASE_URL}story.json`)
   .then((ink) => {
     game = new NexusGame(ink);
-    render();
-    subtitles.say(game.arrive());
+    if (USE_OPTION_C) {
+      appEl.classList.add('option-c');
+      placesEl.hidden = true;
+      backBtn.hidden = true;
+      optionC = createOptionC({
+        game,
+        chamber,
+        audio,
+        subtitles,
+        appEl,
+        plannerEl,
+        slotsEl,
+        syncBtn,
+        endingEl,
+        replayBtn,
+        teamEl,
+        objectiveWrapEl,
+        objectiveEl,
+        verbEl,
+        syncClimaxEl,
+        captionEl,
+        portraits: PORTRAITS,
+        names: NAMES,
+        drag,
+      });
+      optionC.mount();
+    } else {
+      render();
+      subtitles.say(game.arrive());
+    }
   })
   .catch((err) => {
     subtitles.say([{ text: err.message, speaker: null, id: 'error', fx: [] }]);
@@ -439,7 +507,8 @@ if (import.meta.env.DEV || new URLSearchParams(window.location.search).has('debu
     },
     view: () => game?.view(),
     line: () => subtitles.current,
-    playing: () => playing,
+    playing: () => playing || optionC?.playing(),
+    optionC: () => optionC?.loop.view(),
     propScreenPoint: (id) => chamber.propScreenPoint(id),
     panToPlace: (id) => chamber.panToPlace(id),
     settled: () => chamber.cameraSettled,

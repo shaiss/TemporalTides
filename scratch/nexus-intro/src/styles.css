@@ -448,6 +448,104 @@ button:focus-visible {
   to { opacity: 1; transform: none; }
 }
 
+/* —— Option C: objective, execute caption, sync climax —— */
+#app.option-c .challenge-objective-wrap {
+  position: absolute;
+  top: max(3.25rem, calc(env(safe-area-inset-top, 0px) + 2.75rem));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  width: min(36rem, calc(100% - 2 * var(--pad)));
+  text-align: center;
+  pointer-events: none;
+}
+
+.challenge-objective {
+  margin: 0;
+  font-size: clamp(0.82rem, 2.6vw, 0.98rem);
+  line-height: 1.35;
+  font-weight: 600;
+  color: var(--text);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.75);
+}
+
+.challenge-verb {
+  margin: 0.35rem 0 0;
+  font-size: 0.78rem;
+  color: var(--lens);
+  font-weight: 600;
+}
+
+.execute-caption {
+  position: absolute;
+  left: 50%;
+  bottom: calc(11.5rem + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 5;
+  max-width: min(22rem, 92vw);
+  padding: 0.45rem 0.85rem;
+  border-radius: 10px;
+  background: rgba(8, 10, 18, 0.82);
+  border: 1px solid rgba(116, 123, 255, 0.35);
+  font-size: 0.9rem;
+  text-align: center;
+  pointer-events: none;
+}
+
+.sync-climax {
+  --sync-converge: 0;
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  width: min(14rem, 42vw);
+  height: min(14rem, 42vw);
+  transform: translate(-50%, -50%);
+  z-index: 3;
+  pointer-events: none;
+}
+
+.sync-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(100, 108, 255, 0.45);
+  box-shadow: 0 0 calc(12px + 24px * var(--sync-converge)) rgba(180, 200, 255, 0.55);
+}
+
+.sync-ring-a {
+  transform: scale(calc(1.35 - 0.55 * var(--sync-converge)));
+  opacity: calc(0.35 + 0.45 * var(--sync-converge));
+}
+
+.sync-ring-b {
+  transform: scale(calc(0.55 + 0.5 * var(--sync-converge)));
+  opacity: calc(0.25 + 0.55 * var(--sync-converge));
+  border-color: rgba(0, 229, 255, 0.5);
+}
+
+.sync-ring-core {
+  inset: 22%;
+  border-width: 3px;
+  border-color: rgba(238, 241, 255, calc(0.2 + 0.8 * var(--sync-converge)));
+  background: radial-gradient(circle, rgba(100, 108, 255, calc(0.08 + 0.25 * var(--sync-converge))) 0%, transparent 70%);
+}
+
+.sync-climax.sync-window-open .sync-ring-core {
+  box-shadow: 0 0 28px rgba(232, 244, 255, 0.9);
+}
+
+#app.option-c .slots li {
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.slot-num {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
 /* Planner: four slots + Sync (gate only) */
 .planner {
   display: flex;
@@ -658,6 +756,9 @@ button:focus-visible {
 }
 
 /* `hidden` must win over the display rules above. */
+.challenge-objective-wrap[hidden],
+.execute-caption[hidden],
+.sync-climax[hidden],
 .planner[hidden],
 .ending[hidden],
 .pan-arrow[hidden],

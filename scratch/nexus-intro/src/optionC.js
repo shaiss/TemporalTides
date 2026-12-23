@@ -1,0 +1,353 @@
+import { ChallengeLoop } from './challengeLoop.js';
+import { OBJECTIVE, CHARACTER_VERBS, EXECUTE_CAPTIONS } from './challengeCopy.js';
+
+const STEP_MS = 1400;
+const SYNC_CYCLE_MS = 2800;
+const SYNC_WINDOW_CENTER = 0.72;
+const SYNC_WINDOW_HALF = 0.08;
+
+const STATION_PROP = {
+  anne: 'corridor',
+  maya: 'gate',
+  eli: 'levers',
+  vibrion: 'panel',
+};
+
+/**
+ * Option C — Sequence Tray + Live Sync Climax (default at /play/ unless ?classic=1).
+ */
+export function isOptionC() {
+  return !new URLSearchParams(window.location.search).has('classic');
+}
+
+export function createOptionC(deps) {
+  const {
+    game,
+    chamber,
+    audio,
+    subtitles,
+    appEl,
+    plannerEl,
+    slotsEl,
+    syncBtn,
+    endingEl,
+    replayBtn,
+    teamEl,
+    objectiveWrapEl,
+    objectiveEl,
+    verbEl,
+    syncClimaxEl,
+    captionEl,
+    portraits,
+    names,
+    drag,
+  } = deps;
+
+  const loop = new ChallengeLoop();
+  let playing = false;
+  let gateStep = 0;
+  let slotResults = [];
+  let syncAnimStart = 0;
+  let syncRaf = 0;
+
+  syncBtn.addEventListener('click', () => {
+    const cv = loop.view();
+    if (cv.phase === 'plan') onGoTap();
+    else if (cv.phase === 'sync') onSyncTap();
+  });
+
+  function primeInkForGate() {
+    game.ink.set('at', 'gate');
+    game.ink.set('gate_clear', loop.phase === 'pass');
+    const done =
+      loop.phase === 'sync' || loop.phase === 'pass'
+        ? 4
+        : loop.phase === 'execute'
+          ? loop.executeStep
+          : 0;
+    game.ink.set('corridor_clear', done > 0);
+    game.ink.set('levers_marked', done > 1);
+    game.ink.set('levers_clear', done > 2);
+    game.ink.set('panel_live', done >= 3);
+    game.ink.set('panel_clear', done > 3);
+  }
+
+  function challengeFlags() {
+    const done =
+      loop.phase === 'sync' || loop.phase === 'pass'
+        ? 4
+        : loop.phase === 'execute'
+          ? loop.executeStep
+          : 0;
+    return {
+      corridorClear: done > 0,
+      leversMarked: done > 1,
+      leversClear: done > 2,
+      panelClear: done > 3,
+      panelLive: done >= 3,
+      gateClear: loop.phase === 'pass',
+    };
+  }
+
+  function syncChamberPresentation() {
+    const cv = loop.view();
+    chamber.setChallengeMode(true, {
+      conduits: cv.phase === 'plan' || cv.phase === 'execute' || cv.phase === 'sync',
+      step:
+        cv.phase === 'execute'
+          ? Math.max(0, cv.executeStep - 1)
+          : cv.phase === 'sync' || cv.phase === 'pass'
+            ? 3
+            : null,
+    });
+  }
+
+  function showCaption(text) {
+    if (!captionEl) return;
+    captionEl.textContent = text || '';
+    captionEl.hidden = !text;
+  }
+
+  function showDiagnostic(tell) {
+    subtitles.say([{ text: tell, speaker: null, id: 'challenge-fail', fx: [] }]);
+    showCaption('');
+  }
+
+  function failVisual(fail) {
+    const prop = STATION_PROP[fail.who] ?? 'gate';
+    chamber.challengeFailAt(fail.step);
+    chamber.feedback({ type: 'fail', prop, charId: fail.who });
+    audio.fail();
+    slotResults[fail.step] = 'break';
+    gateStep = fail.step;
+  }
+
+  async function runExecute() {
+    if (!loop.beginExecute()) return;
+    playing = true;
+    gateStep = 0;
+    slotResults = Array(4).fill(null);
+    chamber.challengePawns.resetAll();
+    render();
+
+    while (loop.phase === 'execute') {
+      const i = loop.executeStep;
+      const who = loop.plan[i];
+      showCaption(EXECUTE_CAPTIONS[who]);
+      await chamber.challengePawns.glideTo(who, STEP_MS * 0.85);
+      chamber.feedback({ type: 'clear', prop: STATION_PROP[who], charId: who });
+      audio.clear(who);
+      slotResults[i] = 'ok';
+      gateStep = i + 1;
+      render();
+      await wait(STEP_MS * 0.25);
+
+      const outcome = loop.completeExecuteStep();
+      primeInkForGate();
+      if (outcome === 'fail') {
+        const fail = loop.lastFail;
+        failVisual(fail);
+        showDiagnostic(fail.tell);
+        playing = false;
+        gateStep = 0;
+        render();
+        return;
+      }
+      if (outcome === 'sync') {
+        playing = false;
+        showCaption('');
+        render();
+        startSyncClimax();
+        return;
+      }
+      await wait(STEP_MS * 0.2);
+      render();
+    }
+    playing = false;
+    render();
+  }
+
+  function syncPhaseProgress() {
+    if (!syncAnimStart) return 0;
+    return ((performance.now() - syncAnimStart) % SYNC_CYCLE_MS) / SYNC_CYCLE_MS;
+  }
+
+  function inSyncWindow() {
+    const p = syncPhaseProgress();
+    return Math.abs(p - SYNC_WINDOW_CENTER) <= SYNC_WINDOW_HALF;
+  }
+
+  function updateSyncVisuals() {
+    if (!syncClimaxEl || loop.phase !== 'sync') return;
+    const p = syncPhaseProgress();
+    const converge = 1 - Math.min(1, Math.abs(p - SYNC_WINDOW_CENTER) / 0.5);
+    syncClimaxEl.style.setProperty('--sync-converge', String(converge));
+    syncClimaxEl.style.setProperty('--sync-phase', String(p));
+    syncClimaxEl.classList.toggle('sync-window-open', inSyncWindow());
+  }
+
+  function startSyncClimax() {
+    syncClimaxEl.hidden = false;
+    syncAnimStart = performance.now();
+    loop.openSyncWindow();
+    chamber.feedback({ type: 'sync' });
+    cancelAnimationFrame(syncRaf);
+    const tick = () => {
+      updateSyncVisuals();
+      if (loop.phase === 'sync') syncRaf = requestAnimationFrame(tick);
+    };
+    syncRaf = requestAnimationFrame(tick);
+    render();
+  }
+
+  function stopSyncClimax() {
+    syncClimaxEl.hidden = true;
+    cancelAnimationFrame(syncRaf);
+    syncAnimStart = 0;
+  }
+
+  function onSyncTap() {
+    if (loop.phase !== 'sync') return;
+    if (inSyncWindow()) {
+      loop.confirmSync();
+      stopSyncClimax();
+      chamber.feedback({ type: 'sync' });
+      audio.sync();
+      game.ink.set('gate_clear', true);
+      render();
+      return;
+    }
+    loop.missSync();
+    showDiagnostic(loop.syncMissMessage);
+    syncAnimStart = performance.now();
+    render();
+  }
+
+  function onGoTap() {
+    if (loop.phase !== 'plan' || !loop.canGo() || playing) return;
+    runExecute();
+  }
+
+  function placeInSlot(slot, id) {
+    if (playing || loop.phase !== 'plan' || loop.orderLocked) return;
+    loop.place(slot, id);
+    game.plan[slot] = id;
+    slotResults = [];
+    audio.hover();
+    render();
+  }
+
+  function clearSlot(slot) {
+    if (playing || loop.phase !== 'plan' || loop.orderLocked) return;
+    loop.clearSlot(slot);
+    game.plan[slot] = null;
+    slotResults = [];
+    render();
+  }
+
+  function selectLens(id) {
+    if ((playing && loop.phase === 'execute') || loop.phase === 'pass') return;
+    if (id === game.lens) return;
+    game.ink.set('lens', id);
+    audio.switchLens(id);
+    render();
+  }
+
+  function renderSlots() {
+    const cv = loop.view();
+    slotsEl.innerHTML = '';
+    cv.plan.forEach((id, i) => {
+      const li = document.createElement('li');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'slot';
+      btn.dataset.slot = String(i);
+      if (id) {
+        btn.dataset.id = id;
+        btn.innerHTML = `<img src="${portraits[id]}" alt="" draggable="false" />`;
+      }
+      const r = slotResults[i];
+      if (r) btn.dataset.result = r;
+      btn.setAttribute('aria-label', `Step ${i + 1}: ${id ? names[id] : 'empty'}`);
+      btn.disabled = playing || loop.orderLocked;
+      btn.addEventListener('click', () => {
+        if (drag?.suppressClick) return;
+        if (loop.plan[i]) clearSlot(i);
+        else placeInSlot(i, game.lens);
+      });
+      const num = document.createElement('span');
+      num.className = 'slot-num';
+      num.textContent = String(i + 1);
+      li.appendChild(num);
+      li.appendChild(btn);
+      slotsEl.appendChild(li);
+    });
+  }
+
+  function render() {
+    primeInkForGate();
+    const cv = loop.view();
+    appEl.dataset.challengePhase = cv.phase;
+    objectiveWrapEl.hidden = false;
+    objectiveEl.textContent = OBJECTIVE;
+    verbEl.hidden = false;
+    verbEl.textContent = CHARACTER_VERBS[game.lens] ?? '';
+    plannerEl.hidden = cv.phase === 'pass';
+    if (!plannerEl.hidden) renderSlots();
+    syncBtn.textContent = cv.phase === 'sync' ? 'Sync' : 'Go';
+    syncBtn.disabled = cv.phase === 'plan' ? !cv.planReady || playing : cv.phase !== 'sync';
+    endingEl.hidden = cv.phase !== 'pass';
+
+    teamEl.querySelectorAll('.portrait').forEach((b) => {
+      const on = b.dataset.id === game.lens;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+      b.disabled = cv.phase === 'pass';
+    });
+
+    appEl.dataset.lens = game.lens;
+    appEl.dataset.at = 'gate';
+    appEl.classList.toggle('playing', playing);
+
+    syncChamberPresentation();
+    const view = {
+      lens: game.lens,
+      at: 'gate',
+      ended: cv.phase === 'pass',
+      flags: challengeFlags(),
+      enterable: {},
+      canAct: false,
+      plan: [...cv.plan],
+      planReady: cv.planReady,
+    };
+    chamber.sync(view, { gateStep, playing });
+    chamber.setBindings([]);
+    audio.setTension?.(cv.phase === 'pass' ? 1 : cv.phase === 'sync' ? 0.85 : gateStep / 4);
+    updateSyncVisuals();
+  }
+
+  function mount() {
+    game.restart();
+    loop.replay();
+    plannerEl.hidden = false;
+    chamber.setChallengeMode(true, { conduits: true });
+    render();
+    subtitles.say([{ text: OBJECTIVE, speaker: null, id: 'challenge-objective', fx: [] }]);
+  }
+
+  replayBtn.addEventListener('click', () => {
+    loop.replay();
+    game.restart();
+    slotResults = [];
+    gateStep = 0;
+    stopSyncClimax();
+    chamber.challengePawns.resetAll();
+    mount();
+  });
+
+  return { mount, render, loop, selectLens, placeInSlot, clearSlot, playing: () => playing };
+}
+
+function wait(ms) {
+  return new Promise((r) => setTimeout(r, ms));
+}
