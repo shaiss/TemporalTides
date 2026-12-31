@@ -38,6 +38,7 @@ const hintRowEl = document.getElementById('hint-row');
 const hintBtn = document.getElementById('hint-btn');
 const hintTextEl = document.getElementById('hint-text');
 const planGuidanceEl = document.getElementById('plan-guidance');
+const subtitleEl = document.getElementById('subtitle');
 const guideReplayBtn = document.getElementById('guide-replay-btn');
 const placesEl = document.getElementById('places');
 const panLeft = document.getElementById('pan-left');
@@ -501,6 +502,7 @@ InkController.fetchStory(`${import.meta.env.BASE_URL}story.json`)
         hintBtn,
         hintTextEl,
         planGuidanceEl,
+        subtitleEl,
         guideReplayBtn,
         portraits: PORTRAITS,
         names: NAMES,

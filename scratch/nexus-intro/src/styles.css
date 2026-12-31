@@ -572,9 +572,9 @@ button:focus-visible {
   color: #f0f2fc;
 }
 
-.plan-guidance {
-  width: min(36rem, 100%);
-  margin: 0;
+#app.option-c .planner .plan-guidance {
+  width: 100%;
+  margin: 0.15rem 0 0;
   padding: 0.5rem 0.75rem;
   border-radius: 10px;
   background: rgba(8, 10, 18, 0.92);
@@ -954,12 +954,12 @@ button:focus-visible {
   }
 
   .slot-need-label {
-    font-size: 0.5rem;
-    max-width: calc(var(--slot) + 2.75rem);
-    line-height: 1.22;
+    font-size: 12px;
+    max-width: 4.6rem;
+    line-height: 1.25;
   }
 
-  .plan-guidance {
+  #app.option-c .planner .plan-guidance {
     font-size: 0.86rem;
     padding: 0.45rem 0.6rem;
   }

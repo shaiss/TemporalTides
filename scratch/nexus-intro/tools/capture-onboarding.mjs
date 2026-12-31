@@ -172,6 +172,36 @@ async function capturePhone(page) {
   await shot(page, '11-phone-need-slot2', 500);
 }
 
+async function capturePhonePolish(page) {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => localStorage.removeItem('nexus-option-c-guide-seen'));
+  await page.goto(url, { waitUntil: 'networkidle', timeout: 120000 });
+  await ready(page);
+  await page.click('#challenge-objective-wrap');
+  await page.click('.portrait[data-id="anne"]');
+  await page.waitForFunction(
+    () =>
+      document.getElementById('coachmark-text')?.textContent ===
+      'Each slot says what the gate needs. Pick who fits, 1 to 4.',
+    null,
+    { timeout: 15000 },
+  );
+  await shot(page, '13-phone-plan-polish', 600);
+
+  await page.evaluate(() => localStorage.setItem('nexus-option-c-guide-seen', '1'));
+  await page.reload({ waitUntil: 'networkidle' });
+  await ready(page);
+  await fillSlot(page, 0, 'anne');
+  await page.waitForFunction(
+    () =>
+      document.getElementById('plan-guidance')?.textContent ===
+      'Next, we need someone who can sense a pattern.',
+    null,
+    { timeout: 15000 },
+  );
+  await shot(page, '14-phone-need-slot2-polish', 600);
+}
+
 async function captureDesktopNeeds(page) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.evaluate(() => localStorage.setItem('nexus-option-c-guide-seen', '1'));
@@ -185,6 +215,7 @@ try {
   const page = await browser.newPage();
   await captureDesktop(page);
   await capturePhone(page);
+  await capturePhonePolish(page);
   await captureDesktopNeeds(page);
   console.log(JSON.stringify({ outDir, url }, null, 2));
 } finally {

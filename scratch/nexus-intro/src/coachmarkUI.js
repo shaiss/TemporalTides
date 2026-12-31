@@ -9,6 +9,8 @@ export class CoachmarkUI {
     this.els = els;
     this.anchor = null;
     this.skipHandler = null;
+    /** @type {{ avoidSelectors?: string[], forceAbove?: boolean }} */
+    this.positionOptions = {};
     this.skipBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       this.skipHandler?.();
@@ -27,12 +29,18 @@ export class CoachmarkUI {
     this.skipHandler = fn;
   }
 
-  show(text, anchorEl) {
+  /**
+   * @param {string} text
+   * @param {HTMLElement | null} anchorEl
+   * @param {{ avoidSelectors?: string[], forceAbove?: boolean }} [options]
+   */
+  show(text, anchorEl, options = {}) {
     if (!anchorEl) {
       this.hide();
       return;
     }
     this.anchor = anchorEl;
+    this.positionOptions = options;
     this.els.textEl.textContent = text;
     this.els.layer.hidden = false;
     requestAnimationFrame(() => requestAnimationFrame(() => this.position()));
@@ -41,6 +49,7 @@ export class CoachmarkUI {
   hide() {
     this.els.layer.hidden = true;
     this.anchor = null;
+    this.positionOptions = {};
   }
 
   /** @returns {boolean} */
@@ -53,6 +62,23 @@ export class CoachmarkUI {
     );
   }
 
+  _avoidRects() {
+    const rects = [];
+    for (const sel of this.positionOptions.avoidSelectors ?? []) {
+      document.querySelectorAll(sel).forEach((el) => {
+        if (el instanceof HTMLElement && el.hidden) return;
+        const r = el.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) rects.push(r);
+      });
+    }
+    return rects;
+  }
+
+  _placementOk(br, anchorBox, avoid) {
+    if (this._rectsOverlap(br, anchorBox)) return false;
+    return !avoid.some((a) => this._rectsOverlap(br, a, 10));
+  }
+
   position() {
     if (!this.anchor || this.els.layer.hidden) return;
     const rect = this.anchor.getBoundingClientRect();
@@ -60,6 +86,7 @@ export class CoachmarkUI {
     const margin = 10;
     const arrow = 9;
     const edge = 12;
+    const avoid = this._avoidRects();
 
     bubble.style.visibility = 'hidden';
     bubble.style.left = '0px';
@@ -88,38 +115,38 @@ export class CoachmarkUI {
 
     const nearTop = rect.top < window.innerHeight * 0.28;
     const nearBottom = rect.bottom > window.innerHeight * 0.72;
+    const forceAbove = Boolean(this.positionOptions.forceAbove);
 
     /** @type {'below'|'above'} */
-    let side = nearTop ? 'below' : nearBottom ? 'above' : 'below';
-    if (!nearTop && !nearBottom) {
-      const belowOk =
-        tryBelow + bh <= window.innerHeight - edge &&
-        !this._rectsOverlap(bubbleRect(cx, tryBelow, 'below'), anchorBox);
-      const aboveOk =
-        tryAbove - bh >= edge &&
-        !this._rectsOverlap(bubbleRect(cx, tryAbove, 'above'), anchorBox);
-      if (belowOk) side = 'below';
-      else if (aboveOk) side = 'above';
-      else side = tryBelow + bh < window.innerHeight - edge ? 'below' : 'above';
-    }
+    let side = forceAbove ? 'above' : nearTop ? 'below' : nearBottom ? 'above' : 'below';
 
-    let top = side === 'below' ? tryBelow : tryAbove;
-    let left = cx;
-    let br = bubbleRect(left, top, side);
-    if (this._rectsOverlap(br, anchorBox)) {
-      if (side === 'below') {
-        top = rect.bottom + margin + arrow + 8;
-      } else {
-        top = rect.top - margin - arrow - 8;
+    const trySide = (s) => {
+      const top = s === 'below' ? tryBelow : tryAbove;
+      const br = bubbleRect(cx, top, s);
+      return this._placementOk(br, anchorBox, avoid) ? { side: s, top, left: cx } : null;
+    };
+
+    let pick = trySide(side);
+    if (!pick) pick = trySide(side === 'below' ? 'above' : 'below');
+    if (!pick) {
+      let top = side === 'below' ? tryBelow : tryAbove;
+      for (let nudge = 0; nudge < 4 && !pick; nudge++) {
+        const br = bubbleRect(cx, side === 'below' ? top + nudge * 12 : top - nudge * 12, side);
+        if (this._placementOk(br, anchorBox, avoid)) {
+          pick = { side, top: side === 'below' ? top + nudge * 12 : top - nudge * 12, left: cx };
+        }
       }
-      br = bubbleRect(left, top, side);
+    }
+    if (!pick) {
+      pick = { side: 'above', top: Math.max(edge, tryAbove - 24), left: cx };
     }
 
-    bubble.classList.toggle('coachmark-below', side === 'below');
-    bubble.classList.toggle('coachmark-above', side === 'above');
+    const { side: chosen, top, left } = pick;
+    bubble.classList.toggle('coachmark-below', chosen === 'below');
+    bubble.classList.toggle('coachmark-above', chosen === 'above');
     bubble.style.left = `${left}px`;
-    bubble.style.top = `${side === 'below' ? top : top}px`;
-    bubble.style.transform = side === 'below' ? 'translate(-50%, 0)' : 'translate(-50%, -100%)';
+    bubble.style.top = `${top}px`;
+    bubble.style.transform = chosen === 'below' ? 'translate(-50%, 0)' : 'translate(-50%, -100%)';
     bubble.dataset.anchor = this.anchor.id || this.anchor.className.split(' ')[0] || 'anchor';
     bubble.style.visibility = 'visible';
   }

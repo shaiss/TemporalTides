@@ -56,6 +56,7 @@ export function createOptionC(deps) {
     hintBtn,
     hintTextEl,
     planGuidanceEl,
+    subtitleEl,
     guideReplayBtn,
     portraits,
     names,
@@ -176,7 +177,11 @@ export function createOptionC(deps) {
       coachmark.hide();
       return;
     }
-    coachmark.show(guide.copy(), guideAnchor(step));
+    const avoid = ['#hint-row', '#plan-guidance', '#hint-btn', '#hint-text'];
+    coachmark.show(guide.copy(), guideAnchor(step), {
+      forceAbove: step === 'tray',
+      avoidSelectors: step === 'tray' || step === 'go' ? avoid : [],
+    });
   }
 
   function showCaption(text) {
@@ -427,6 +432,9 @@ export function createOptionC(deps) {
       planGuidanceEl.hidden = !showGuide;
       planGuidanceEl.textContent = showGuide ? needWhyLineForSlot(guideSlot) : '';
     }
+    if (subtitleEl) {
+      subtitleEl.hidden = subtitles.current?.id !== 'challenge-fail';
+    }
     appEl.classList.toggle('guide-active', Boolean(guide.currentStep()));
     updateCoachmark();
   }
@@ -437,9 +445,9 @@ export function createOptionC(deps) {
     hints.reset();
     plannerEl.hidden = false;
     chamber.setChallengeMode(true, { conduits: true });
+    subtitles.clear();
     guide.start();
     render();
-    subtitles.say([{ text: OBJECTIVE, speaker: null, id: 'challenge-objective', fx: [] }]);
   }
 
   replayBtn.addEventListener('click', () => {
