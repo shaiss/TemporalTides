@@ -304,7 +304,6 @@ export function createOptionC(deps) {
     game.plan[slot] = id;
     slotResults = [];
     if (wasEmpty) guide.advance('slot-fill');
-    hints.reset();
     audio.hover();
     render();
   }

@@ -42,7 +42,7 @@ export class ChallengeConduits {
       mesh.lookAt(b.x, mid.y, b.z);
       mesh.rotateY(Math.PI / 2);
       this.group.add(mesh);
-      this.segments.push({ mesh, mat, index: i });
+      this.segments.push({ mesh, mat, index: i, baseColor: mat.color.clone() });
     }
 
     // Node orbs at each station
@@ -107,17 +107,30 @@ export class ChallengeConduits {
         this.passivePulseIndex != null &&
         s.index === this.passivePulseIndex &&
         this.failFlash == null;
-      const pulse = passive ? 0.55 + 0.45 * Math.sin(t * 3.2) : 1;
+      const breathe = passive ? 0.55 + 0.45 * Math.sin(t * 3.6) : 1;
       const wobble = fail ? 0.35 + 0.65 * Math.sin(t * 28) : 1;
-      s.mat.opacity = (lit ? 0.5 : 0.15) * this.fade * wobble * pulse;
+      const baseOp = (lit ? 0.52 : 0.18) * this.fade * wobble;
+      s.mat.opacity = passive ? Math.min(0.98, baseOp * (1.35 + breathe * 0.85)) : baseOp;
       if (fail) s.mat.color.set(ROOM.warning).multiplyScalar(3);
-      else if (passive) s.mat.opacity *= 1.25;
-      s.mat.map.offset.y = (t * 0.35 + s.index * 0.1) % 1;
+      else {
+        s.mat.color.copy(s.baseColor);
+        if (passive) s.mat.color.multiplyScalar(1.35 + breathe * 0.55);
+      }
+      const widthScale = passive ? 1 + breathe * 0.55 : 1;
+      s.mesh.scale.set(widthScale, 1 + (passive ? breathe * 0.12 : 0), 1);
+      s.mat.map.offset.y = (t * (passive ? 0.85 : 0.35) + s.index * 0.1) % 1;
     });
     this.nodes.forEach((n, i) => {
       const fail = this.failFlash?.step === i;
-      n.mat.opacity = (0.45 + 0.35 * Math.sin(t * 2 + i)) * this.fade * (fail ? 1.4 : 1);
+      const passive = this.passivePulseIndex === i && this.failFlash == null;
+      const breathe = passive ? 0.5 + 0.5 * Math.sin(t * 3.6) : 0.45 + 0.35 * Math.sin(t * 2 + i);
+      n.mat.opacity = breathe * this.fade * (fail ? 1.4 : passive ? 1.65 : 1);
       if (fail) n.mat.color.set(ROOM.warning).multiplyScalar(2.5);
+      else if (passive) {
+        n.mesh.scale.setScalar(1 + breathe * 0.35);
+      } else {
+        n.mesh.scale.setScalar(1);
+      }
     });
   }
 }

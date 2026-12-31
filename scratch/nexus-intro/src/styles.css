@@ -555,9 +555,7 @@ button:focus-visible {
 
 .coachmark-bubble {
   position: fixed;
-  transform: translate(-50%, -100%);
-  max-width: min(18rem, 88vw);
-  margin-top: -10px;
+  max-width: min(18rem, calc(100vw - 24px));
   padding: 0.65rem 0.85rem 0.55rem;
   border-radius: 12px;
   background: rgba(10, 12, 22, 0.94);
@@ -567,9 +565,44 @@ button:focus-visible {
   pointer-events: none;
 }
 
-.coachmark-bubble.coachmark-below {
-  transform: translate(-50%, 12px);
-  margin-top: 0;
+.coachmark-bubble.coachmark-below::before {
+  content: "";
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 9px solid transparent;
+  border-bottom-color: rgba(116, 123, 255, 0.55);
+}
+
+.coachmark-bubble.coachmark-below::after {
+  content: "";
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 7px solid transparent;
+  border-bottom-color: rgba(10, 12, 22, 0.94);
+}
+
+.coachmark-bubble.coachmark-above::before {
+  content: "";
+  position: absolute;
+  bottom: -9px;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 9px solid transparent;
+  border-top-color: rgba(116, 123, 255, 0.55);
+}
+
+.coachmark-bubble.coachmark-above::after {
+  content: "";
+  position: absolute;
+  bottom: -7px;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 7px solid transparent;
+  border-top-color: rgba(10, 12, 22, 0.94);
 }
 
 .coachmark-text {

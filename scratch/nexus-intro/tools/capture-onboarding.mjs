@@ -24,6 +24,7 @@ const browser = await chromium.launch({
 });
 
 const ORDER = ['anne', 'maya', 'eli', 'vibrion'];
+const WRONG = ['anne', 'eli', 'maya', 'vibrion'];
 
 async function ready(page) {
   await page.waitForFunction(() => window.__nexusDebug?.chamber, null, { timeout: 90000 });
@@ -42,14 +43,19 @@ async function fillSlot(page, slot, id) {
   await page.click(`button.slot[data-slot="${String(slot)}"]`);
 }
 
-try {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+async function hintText(page) {
+  return page.locator('#hint-text').innerText();
+}
+
+async function captureDesktop(page) {
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(url, { waitUntil: 'networkidle', timeout: 120000 });
   await ready(page);
 
   await page.evaluate(() => localStorage.removeItem('nexus-option-c-guide-seen'));
   await page.reload({ waitUntil: 'networkidle' });
   await ready(page);
+  await page.waitForTimeout(400);
   await shot(page, '01-coachmark-objective');
 
   await page.evaluate(() => localStorage.setItem('nexus-option-c-guide-seen', '1'));
@@ -66,36 +72,67 @@ try {
   await page.evaluate(() => localStorage.setItem('nexus-option-c-guide-seen', '1'));
   await page.reload({ waitUntil: 'networkidle' });
   await ready(page);
+  for (let i = 0; i < 4; i++) await fillSlot(page, i, WRONG[i]);
   await page.click('#hint-btn');
+  assertHint(await hintText(page), 'What would stop the first person who walks in?');
   await shot(page, '03-hint-t1', 300);
   await page.click('#hint-btn');
+  assertHint(await hintText(page), 'Whose lens shows that danger? Try them first.');
   await shot(page, '04-hint-t2', 300);
-  await fillSlot(page, 0, 'anne');
-  await fillSlot(page, 1, 'eli');
   await page.click('#hint-btn');
+  assertHint(await hintText(page), 'Slot 2 should be Maya.');
   await shot(page, '05-hint-t3', 300);
 
   await page.evaluate(() => localStorage.setItem('nexus-option-c-guide-seen', '1'));
   await page.reload({ waitUntil: 'networkidle' });
   await ready(page);
-  await fillSlot(page, 0, 'anne');
-  await fillSlot(page, 1, 'eli');
-  await fillSlot(page, 2, 'maya');
-  await fillSlot(page, 3, 'vibrion');
+  for (let i = 0; i < 4; i++) await fillSlot(page, i, WRONG[i]);
   const waitFailCount = async (n) => {
     await page.waitForFunction(
       (want) => (window.__nexusDebug?.optionC?.()?.executeFailCount ?? 0) >= want,
       n,
       { timeout: 120000 },
     );
-    await page.waitForTimeout(800);
+    await page.waitForTimeout(600);
   };
   await page.click('#sync-btn');
   await waitFailCount(1);
   await page.click('#sync-btn');
   await waitFailCount(2);
-  await shot(page, '06-conduit-pulse', 900);
+  await page.evaluate(async () => {
+    window.__nexusDebug?.panToPlace?.('clocks');
+    await new Promise((r) => setTimeout(r, 900));
+  });
+  await shot(page, '06-conduit-pulse', 1100);
+}
 
+function assertHint(got, want) {
+  if (got.trim() !== want) throw new Error(`hint text "${got}" !== "${want}"`);
+}
+
+async function capturePhone(page) {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => localStorage.removeItem('nexus-option-c-guide-seen'));
+  await page.goto(url, { waitUntil: 'networkidle', timeout: 120000 });
+  await ready(page);
+  await page.waitForTimeout(500);
+  await shot(page, '07-phone-coachmark-objective', 400);
+
+  await page.evaluate(() => localStorage.setItem('nexus-option-c-guide-seen', '1'));
+  await page.reload({ waitUntil: 'networkidle' });
+  await ready(page);
+  for (let i = 0; i < 4; i++) await fillSlot(page, i, WRONG[i]);
+  await page.click('#hint-btn');
+  await page.click('#hint-btn');
+  await page.click('#hint-btn');
+  assertHint(await hintText(page), 'Slot 2 should be Maya.');
+  await shot(page, '08-phone-hint-t3', 400);
+}
+
+try {
+  const page = await browser.newPage();
+  await captureDesktop(page);
+  await capturePhone(page);
   console.log(JSON.stringify({ outDir, url }, null, 2));
 } finally {
   await browser.close();
