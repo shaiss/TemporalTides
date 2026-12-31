@@ -546,11 +546,115 @@ button:focus-visible {
   color: var(--text-muted);
 }
 
-/* Planner: four slots + Sync (gate only) */
-.planner {
+.coachmark-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.coachmark-bubble {
+  position: fixed;
+  transform: translate(-50%, -100%);
+  max-width: min(18rem, 88vw);
+  margin-top: -10px;
+  padding: 0.65rem 0.85rem 0.55rem;
+  border-radius: 12px;
+  background: rgba(10, 12, 22, 0.94);
+  border: 1px solid rgba(116, 123, 255, 0.45);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+  /* Pass clicks to the anchored control; only Skip is interactive. */
+  pointer-events: none;
+}
+
+.coachmark-bubble.coachmark-below {
+  transform: translate(-50%, 12px);
+  margin-top: 0;
+}
+
+.coachmark-text {
+  margin: 0 0 0.45rem;
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+
+.coachmark-skip {
+  border: 0;
+  background: none;
+  padding: 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.coachmark-skip:hover {
+  color: var(--text);
+}
+
+.guide-replay-btn {
+  min-width: 32px;
+  min-height: 32px;
+  border-radius: 50%;
+  border: 1px solid rgba(116, 123, 255, 0.4);
+  background: rgba(12, 14, 26, 0.9);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+#app.option-c #challenge-objective-wrap {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+#app.guide-active .challenge-objective-wrap {
+  box-shadow: 0 0 0 2px var(--lens);
+  border-radius: 8px;
+}
+
+.planner-row {
   display: flex;
   align-items: center;
   gap: 0.75rem;
+}
+
+.hint-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  width: 100%;
+  max-width: 28rem;
+}
+
+.hint-btn {
+  flex-shrink: 0;
+  min-height: 40px;
+  padding: 0 0.85rem;
+  border-radius: 999px;
+  border: 1px solid rgba(154, 163, 199, 0.4);
+  background: rgba(20, 24, 40, 0.75);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.hint-text {
+  margin: 0;
+  padding-top: 0.45rem;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+
+/* Planner: four slots + Sync (gate only) */
+.planner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
   padding: 0.5rem 0.6rem 0.5rem 0.75rem;
   border-radius: 16px;
   background: rgba(10, 12, 22, 0.72);
@@ -756,6 +860,9 @@ button:focus-visible {
 }
 
 /* `hidden` must win over the display rules above. */
+.coachmark-layer[hidden],
+.hint-row[hidden],
+.guide-replay-btn[hidden],
 .challenge-objective-wrap[hidden],
 .execute-caption[hidden],
 .sync-climax[hidden],

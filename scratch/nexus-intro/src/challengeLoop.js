@@ -75,6 +75,7 @@ export class ChallengeLoop {
     this.syncActive = false;
     this.syncMissShown = false;
     this.orderLocked = false;
+    this.executeFailCount = 0;
   }
 
   get syncMissMessage() {
@@ -134,6 +135,7 @@ export class ChallengeLoop {
       this.phase = 'plan';
       this.executeStep = 0;
       this.orderLocked = false;
+      this.executeFailCount += 1;
       return 'fail';
     }
     this.executeStep += 1;
@@ -181,6 +183,7 @@ export class ChallengeLoop {
     this.syncActive = false;
     this.syncMissShown = false;
     this.orderLocked = false;
+    this.executeFailCount = 0;
   }
 
   view() {
@@ -193,6 +196,7 @@ export class ChallengeLoop {
       syncActive: this.syncActive,
       syncMissShown: this.syncMissShown,
       orderLocked: this.orderLocked,
+      executeFailCount: this.executeFailCount,
     };
   }
 }

@@ -1,5 +1,7 @@
 import { ChallengeLoop } from './challengeLoop.js';
 import { OBJECTIVE, CHARACTER_VERBS, EXECUTE_CAPTIONS } from './challengeCopy.js';
+import { ChallengeGuide, HintState, shouldPulseConduit } from './challengeOnboarding.js';
+import { CoachmarkUI } from './coachmarkUI.js';
 
 const STEP_MS = 1400;
 const SYNC_CYCLE_MS = 2800;
@@ -38,12 +40,48 @@ export function createOptionC(deps) {
     verbEl,
     syncClimaxEl,
     captionEl,
+    coachmarkLayerEl,
+    coachmarkBubbleEl,
+    coachmarkTextEl,
+    coachmarkSkipBtn,
+    hintRowEl,
+    hintBtn,
+    hintTextEl,
+    guideReplayBtn,
     portraits,
     names,
     drag,
+    storage,
   } = deps;
 
   const loop = new ChallengeLoop();
+  const guide = new ChallengeGuide(storage ?? (typeof localStorage !== 'undefined' ? localStorage : null));
+  const hints = new HintState();
+  const coachmark = new CoachmarkUI({
+    layer: coachmarkLayerEl,
+    bubble: coachmarkBubbleEl,
+    textEl: coachmarkTextEl,
+    skipBtn: coachmarkSkipBtn,
+  });
+  coachmark.onSkip(() => {
+    coachmark.hide();
+    guide.skip();
+    render();
+  });
+  guideReplayBtn?.addEventListener('click', () => {
+    hints.reset();
+    guide.start({ replay: true });
+    render();
+  });
+  hintBtn?.addEventListener('click', () => {
+    const text = hints.bump(loop.plan);
+    if (hintTextEl) hintTextEl.textContent = text;
+    render();
+  });
+  objectiveWrapEl?.addEventListener('click', () => {
+    if (guide.advance('ack-objective')) render();
+  });
+  window.addEventListener('resize', () => coachmark.position());
   let playing = false;
   let gateStep = 0;
   let slotResults = [];
@@ -91,6 +129,7 @@ export function createOptionC(deps) {
 
   function syncChamberPresentation() {
     const cv = loop.view();
+    const pulseLink = shouldPulseConduit(cv.executeFailCount, cv.plan);
     chamber.setChallengeMode(true, {
       conduits: cv.phase === 'plan' || cv.phase === 'execute' || cv.phase === 'sync',
       step:
@@ -99,7 +138,34 @@ export function createOptionC(deps) {
           : cv.phase === 'sync' || cv.phase === 'pass'
             ? 3
             : null,
+      passivePulseLink: pulseLink,
     });
+  }
+
+  function guideAnchor(step) {
+    if (step === 'objective') return objectiveWrapEl;
+    if (step === 'lens') return teamEl.querySelector('.portrait.active') ?? teamEl.querySelector('.portrait');
+    if (step === 'tray') return slotsEl;
+    if (step === 'go') return syncBtn;
+    if (step === 'sync') return syncClimaxEl?.hidden ? syncBtn : syncClimaxEl;
+    return null;
+  }
+
+  function updateCoachmark() {
+    const step = guide.currentStep();
+    if (!step) {
+      coachmark.hide();
+      return;
+    }
+    if (step === 'sync' && loop.phase !== 'sync') {
+      coachmark.hide();
+      return;
+    }
+    if (step === 'go' && loop.phase !== 'plan') {
+      coachmark.hide();
+      return;
+    }
+    coachmark.show(guide.copy(), guideAnchor(step));
   }
 
   function showCaption(text) {
@@ -150,6 +216,7 @@ export function createOptionC(deps) {
         showDiagnostic(fail.tell);
         playing = false;
         gateStep = 0;
+        hints.reset();
         render();
         return;
       }
@@ -210,6 +277,7 @@ export function createOptionC(deps) {
     if (loop.phase !== 'sync') return;
     if (inSyncWindow()) {
       loop.confirmSync();
+      guide.advance('sync-press');
       stopSyncClimax();
       chamber.feedback({ type: 'sync' });
       audio.sync();
@@ -225,14 +293,18 @@ export function createOptionC(deps) {
 
   function onGoTap() {
     if (loop.phase !== 'plan' || !loop.canGo() || playing) return;
+    guide.advance('go-press');
     runExecute();
   }
 
   function placeInSlot(slot, id) {
     if (playing || loop.phase !== 'plan' || loop.orderLocked) return;
+    const wasEmpty = !loop.plan[slot];
     loop.place(slot, id);
     game.plan[slot] = id;
     slotResults = [];
+    if (wasEmpty) guide.advance('slot-fill');
+    hints.reset();
     audio.hover();
     render();
   }
@@ -242,14 +314,17 @@ export function createOptionC(deps) {
     loop.clearSlot(slot);
     game.plan[slot] = null;
     slotResults = [];
+    hints.reset();
     render();
   }
 
   function selectLens(id) {
     if ((playing && loop.phase === 'execute') || loop.phase === 'pass') return;
-    if (id === game.lens) return;
-    game.ink.set('lens', id);
-    audio.switchLens(id);
+    guide.advance('lens-tap');
+    if (id !== game.lens) {
+      game.ink.set('lens', id);
+      audio.switchLens(id);
+    }
     render();
   }
 
@@ -324,13 +399,20 @@ export function createOptionC(deps) {
     chamber.setBindings([]);
     audio.setTension?.(cv.phase === 'pass' ? 1 : cv.phase === 'sync' ? 0.85 : gateStep / 4);
     updateSyncVisuals();
+    if (guideReplayBtn) guideReplayBtn.hidden = false;
+    if (hintRowEl) hintRowEl.hidden = cv.phase === 'pass';
+    if (hintTextEl && hints.tier > 0) hintTextEl.textContent = hints.peek(cv.plan);
+    appEl.classList.toggle('guide-active', Boolean(guide.currentStep()));
+    updateCoachmark();
   }
 
   function mount() {
     game.restart();
     loop.replay();
+    hints.reset();
     plannerEl.hidden = false;
     chamber.setChallengeMode(true, { conduits: true });
+    guide.start();
     render();
     subtitles.say([{ text: OBJECTIVE, speaker: null, id: 'challenge-objective', fx: [] }]);
   }
@@ -345,7 +427,18 @@ export function createOptionC(deps) {
     mount();
   });
 
-  return { mount, render, loop, selectLens, placeInSlot, clearSlot, playing: () => playing };
+  return {
+    mount,
+    render,
+    loop,
+    guide,
+    hints,
+    coachmark,
+    selectLens,
+    placeInSlot,
+    clearSlot,
+    playing: () => playing,
+  };
 }
 
 function wait(ms) {

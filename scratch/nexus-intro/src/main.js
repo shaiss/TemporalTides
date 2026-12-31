@@ -30,6 +30,14 @@ const objectiveEl = document.getElementById('challenge-objective');
 const verbEl = document.getElementById('challenge-verb');
 const captionEl = document.getElementById('execute-caption');
 const syncClimaxEl = document.getElementById('sync-climax');
+const coachmarkLayerEl = document.getElementById('coachmark-layer');
+const coachmarkBubbleEl = document.getElementById('coachmark-bubble');
+const coachmarkTextEl = document.getElementById('coachmark-text');
+const coachmarkSkipBtn = document.getElementById('coachmark-skip');
+const hintRowEl = document.getElementById('hint-row');
+const hintBtn = document.getElementById('hint-btn');
+const hintTextEl = document.getElementById('hint-text');
+const guideReplayBtn = document.getElementById('guide-replay-btn');
 const placesEl = document.getElementById('places');
 const panLeft = document.getElementById('pan-left');
 const panRight = document.getElementById('pan-right');
@@ -484,6 +492,14 @@ InkController.fetchStory(`${import.meta.env.BASE_URL}story.json`)
         verbEl,
         syncClimaxEl,
         captionEl,
+        coachmarkLayerEl,
+        coachmarkBubbleEl,
+        coachmarkTextEl,
+        coachmarkSkipBtn,
+        hintRowEl,
+        hintBtn,
+        hintTextEl,
+        guideReplayBtn,
         portraits: PORTRAITS,
         names: NAMES,
         drag,
@@ -509,6 +525,8 @@ if (import.meta.env.DEV || new URLSearchParams(window.location.search).has('debu
     line: () => subtitles.current,
     playing: () => playing || optionC?.playing(),
     optionC: () => optionC?.loop.view(),
+    guide: () => ({ step: optionC?.guide.currentStep(), active: optionC?.guide.active }),
+    hints: () => ({ tier: optionC?.hints.tier }),
     propScreenPoint: (id) => chamber.propScreenPoint(id),
     panToPlace: (id) => chamber.panToPlace(id),
     settled: () => chamber.cameraSettled,

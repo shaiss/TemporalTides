@@ -196,10 +196,11 @@ export class NexusChamber {
   }
 
   // —— Feedback events (from main.js) ——
-  setChallengeMode(on, { conduits = false, step = null } = {}) {
+  setChallengeMode(on, { conduits = false, step = null, passivePulseLink = null } = {}) {
     this.challengeMode = on;
     this.challengeConduits.setVisible(conduits);
     this.challengeConduits.setStepHighlight(step);
+    this.challengeConduits.setPassivePulse(passivePulseLink);
   }
 
   challengeFailAt(step) {

@@ -3,11 +3,18 @@
  * Option C screenshot set for PR artifacts.
  * Usage: node tools/capture-option-c.mjs <url> <outDir>
  */
-import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const [, , url = 'http://localhost:4173/?quality=high&dtcap=1&debug=1', outDir = '/opt/cursor/artifacts/option-c'] = process.argv;
+
+let chromium;
+try {
+  ({ chromium } = await import('playwright'));
+} catch {
+  console.error('playwright required: npx playwright install chromium');
+  process.exit(1);
+}
 
 const ORDER = ['anne', 'maya', 'eli', 'vibrion'];
 const VIEW = { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 };
@@ -25,7 +32,10 @@ try {
   page.on('pageerror', (e) => errors.push(String(e)));
 
   await page.goto(url, { waitUntil: 'networkidle', timeout: 120000 });
-  await page.waitForFunction(() => window.__nexusDebug?.chamber?.visualReady, null, { timeout: 90000 });
+  await page.waitForFunction(() => window.__nexusDebug?.chamber, null, { timeout: 90000 });
+  await page.evaluate(async () => {
+    await window.__nexusDebug.chamber.visualReady;
+  });
   await page.waitForTimeout(1500);
 
   const pickPortrait = async (id) => {

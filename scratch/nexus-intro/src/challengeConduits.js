@@ -84,6 +84,11 @@ export class ChallengeConduits {
     this.failFlash = { step, t: 0 };
   }
 
+  /** After 2+ execute fails: ambient pulse on one segment only (not the whole chain). */
+  setPassivePulse(segmentIndex) {
+    this.passivePulseIndex = segmentIndex;
+  }
+
   update(dt, t) {
     this.targetFade ??= 0;
     this.fade += (this.targetFade - this.fade) * (1 - Math.exp(-4 * dt));
@@ -98,9 +103,15 @@ export class ChallengeConduits {
     this.segments.forEach((s) => {
       const lit = this.highlightStep == null || s.index <= this.highlightStep;
       const fail = this.failFlash?.step === s.index;
+      const passive =
+        this.passivePulseIndex != null &&
+        s.index === this.passivePulseIndex &&
+        this.failFlash == null;
+      const pulse = passive ? 0.55 + 0.45 * Math.sin(t * 3.2) : 1;
       const wobble = fail ? 0.35 + 0.65 * Math.sin(t * 28) : 1;
-      s.mat.opacity = (lit ? 0.5 : 0.15) * this.fade * wobble;
+      s.mat.opacity = (lit ? 0.5 : 0.15) * this.fade * wobble * pulse;
       if (fail) s.mat.color.set(ROOM.warning).multiplyScalar(3);
+      else if (passive) s.mat.opacity *= 1.25;
       s.mat.map.offset.y = (t * 0.35 + s.index * 0.1) % 1;
     });
     this.nodes.forEach((n, i) => {
