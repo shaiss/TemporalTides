@@ -3,6 +3,9 @@ import { OBJECTIVE, CHARACTER_VERBS, EXECUTE_CAPTIONS } from './challengeCopy.js
 import {
   ChallengeGuide,
   HintState,
+  SLOT_NEED_LABELS,
+  needWhyLineForSlot,
+  planGuidanceSlot,
   shouldPulseConduit,
   trayConnectorPulseLiIndex,
 } from './challengeOnboarding.js';
@@ -52,6 +55,7 @@ export function createOptionC(deps) {
     hintRowEl,
     hintBtn,
     hintTextEl,
+    planGuidanceEl,
     guideReplayBtn,
     portraits,
     names,
@@ -92,6 +96,8 @@ export function createOptionC(deps) {
   let slotResults = [];
   let syncAnimStart = 0;
   let syncRaf = 0;
+  /** @type {number | null} */
+  let focusSlot = null;
 
   syncBtn.addEventListener('click', () => {
     const cv = loop.view();
@@ -335,10 +341,12 @@ export function createOptionC(deps) {
   function renderSlots() {
     const cv = loop.view();
     const pulseLi = trayConnectorPulseLiIndex(cv.executeFailCount, cv.plan);
+    const guidanceSlot = cv.phase === 'plan' ? planGuidanceSlot(cv.plan, focusSlot) : null;
     slotsEl.innerHTML = '';
     cv.plan.forEach((id, i) => {
       const li = document.createElement('li');
       if (pulseLi === i) li.classList.add('tray-link-pulse');
+      if (guidanceSlot === i) li.classList.add('guidance-active');
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'slot';
@@ -353,14 +361,19 @@ export function createOptionC(deps) {
       btn.disabled = playing || loop.orderLocked;
       btn.addEventListener('click', () => {
         if (drag?.suppressClick) return;
+        focusSlot = i;
         if (loop.plan[i]) clearSlot(i);
         else placeInSlot(i, game.lens);
       });
       const num = document.createElement('span');
       num.className = 'slot-num';
       num.textContent = String(i + 1);
+      const need = document.createElement('span');
+      need.className = 'slot-need-label';
+      need.textContent = SLOT_NEED_LABELS[i] ?? '';
       li.appendChild(num);
       li.appendChild(btn);
+      li.appendChild(need);
       slotsEl.appendChild(li);
     });
   }
@@ -407,7 +420,13 @@ export function createOptionC(deps) {
     updateSyncVisuals();
     if (guideReplayBtn) guideReplayBtn.hidden = false;
     if (hintRowEl) hintRowEl.hidden = cv.phase === 'pass';
-    if (hintTextEl && hints.tier > 0) hintTextEl.textContent = hints.peek(cv.plan);
+    if (hintTextEl) hintTextEl.textContent = hints.tier > 0 ? hints.peek(cv.plan) : '';
+    const guideSlot = cv.phase === 'plan' ? planGuidanceSlot(cv.plan, focusSlot) : null;
+    if (planGuidanceEl) {
+      const showGuide = guideSlot != null && cv.phase === 'plan' && !playing;
+      planGuidanceEl.hidden = !showGuide;
+      planGuidanceEl.textContent = showGuide ? needWhyLineForSlot(guideSlot) : '';
+    }
     appEl.classList.toggle('guide-active', Boolean(guide.currentStep()));
     updateCoachmark();
   }

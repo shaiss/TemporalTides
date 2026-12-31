@@ -5,10 +5,13 @@ import {
   HintState,
   GUIDE_COPY,
   GUIDE_STORAGE_KEY,
-  HINT_T1,
+  SLOT_NEED_LABELS,
+  SLOT_NEED_WHY,
   HINT_T2,
   firstTrayIssue,
   hintTier3Text,
+  needWhyLineForSlot,
+  planGuidanceSlot,
   nextUnsatisfiedLinkIndex,
   shouldPulseConduit,
   trayConnectorPulseLiIndex,
@@ -53,14 +56,27 @@ test('skip marks guide seen and replay starts fresh', () => {
   assert.equal(guide.active, true);
   assert.equal(guide.currentStep(), 'objective');
   assert.equal(guide.copy(), GUIDE_COPY.objective);
+  assert.equal(GUIDE_COPY.tray, 'Each slot says what the gate needs. Pick who fits, 1 to 4.');
 });
 
-test('hint tiers use Tide copy and first-wrong-slot T3', () => {
+test('slot need labels and guidance slot follow plan', () => {
+  assert.equal(SLOT_NEED_LABELS.length, 4);
+  assert.equal(SLOT_NEED_LABELS[1], 'Set the pattern');
+  const empty = [null, null, null, null];
+  assert.equal(planGuidanceSlot(empty, null), 0);
+  assert.equal(needWhyLineForSlot(0), SLOT_NEED_WHY[0]);
+  const partial = ['anne', null, null, null];
+  assert.equal(planGuidanceSlot(partial, null), 1);
+  assert.equal(needWhyLineForSlot(1), 'Next, we need someone who can sense a pattern.');
+  assert.equal(planGuidanceSlot(partial, 2), 2);
+});
+
+test('hint tiers use need line for T1/T2 and first-wrong-slot T3', () => {
   const hints = new HintState();
-  const plan = ['anne', 'eli', 'maya', 'vibrion'];
-  assert.equal(hints.bump(plan), HINT_T1);
-  assert.equal(hints.bump(plan), HINT_T2);
-  assert.equal(hints.bump(plan), 'Slot 2 should be Maya.');
+  const wrong = ['anne', 'eli', 'maya', 'vibrion'];
+  assert.equal(hints.bump(wrong), SLOT_NEED_WHY[1]);
+  assert.equal(hints.bump(wrong), HINT_T2);
+  assert.equal(hints.bump(wrong), 'Slot 2 should be Maya.');
   const empty = ['anne', null, null, null];
   assert.equal(hintTier3Text(empty), 'Slot 2 should be Maya.');
   const issue = firstTrayIssue(['maya', 'anne', 'eli', 'vibrion']);

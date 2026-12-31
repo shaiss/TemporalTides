@@ -6,7 +6,7 @@ export const GUIDE_STORAGE_KEY = 'nexus-option-c-guide-seen';
 export const GUIDE_COPY = {
   objective: 'Your goal is up top. Read it first.',
   lens: 'Tap a character to see the room through their eyes.',
-  tray: 'Put the team in order, 1 to 4.',
+  tray: 'Each slot says what the gate needs. Pick who fits, 1 to 4.',
   go: 'Press Go and watch your plan play out.',
   sync: 'When the circles line up, hit Sync.',
 };
@@ -22,8 +22,23 @@ export const GUIDE_ACTION_FOR_STEP = {
   sync: 'sync-press',
 };
 
-export const HINT_T1 = 'What would stop the first person who walks in?';
-export const HINT_T2 = 'Whose lens shows that danger? Try them first.';
+/** Short labels under tray slots (PLAN), matches objective order. */
+export const SLOT_NEED_LABELS = [
+  'Clear the hazard',
+  'Set the pattern',
+  'Beat the lever window',
+  'Lock the pulse',
+];
+
+/** Why-guidance lines for the active / next slot. */
+export const SLOT_NEED_WHY = [
+  'First, we need someone who can spot a safe path through the traps.',
+  'Next, we need someone who can sense a pattern.',
+  'Then we need someone fast enough to hit the levers in time.',
+  'Last, we need someone who can hold the pulse to lock the gate.',
+];
+
+export const HINT_T2 = 'Whose lens shows that? Tap them to check.';
 export const DISPLAY_NAMES = { anne: 'Anne', maya: 'Maya', eli: 'Eli', vibrion: 'Vibrion' };
 
 /**
@@ -42,6 +57,26 @@ export function firstTrayIssue(plan) {
   return null;
 }
 
+/**
+ * Which slot drives the need-why line (focused empty/wrong, else first empty/wrong).
+ * @param {(string|null)[]} plan
+ * @param {number | null} focusedSlot
+ * @returns {number | null}
+ */
+export function planGuidanceSlot(plan, focusedSlot = null) {
+  const issue = firstTrayIssue(plan);
+  if (focusedSlot != null && focusedSlot >= 0 && focusedSlot < SLOT_COUNT) {
+    if (!plan[focusedSlot]) return focusedSlot;
+    if (issue && issue.slot === focusedSlot) return focusedSlot;
+  }
+  return issue ? issue.slot : null;
+}
+
+/** @param {number} slotIndex */
+export function needWhyLineForSlot(slotIndex) {
+  return SLOT_NEED_WHY[slotIndex] ?? '';
+}
+
 /** @returns {string} Verbatim T3 or empty when tray is fully correct. */
 export function hintTier3Text(plan) {
   const issue = firstTrayIssue(plan);
@@ -51,9 +86,17 @@ export function hintTier3Text(plan) {
 }
 
 export function hintTextForTier(tier, plan) {
-  if (tier === 1) return HINT_T1;
+  if (tier === 1) {
+    const issue = firstTrayIssue(plan);
+    return needWhyLineForSlot(issue ? issue.slot : 0);
+  }
   if (tier === 2) return HINT_T2;
-  if (tier === 3) return hintTier3Text(plan) || HINT_T1;
+  if (tier === 3) {
+    const t3 = hintTier3Text(plan);
+    if (t3) return t3;
+    const issue = firstTrayIssue(plan);
+    return needWhyLineForSlot(issue ? issue.slot : 0);
+  }
   return '';
 }
 

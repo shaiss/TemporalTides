@@ -74,10 +74,10 @@ async function captureDesktop(page) {
   await ready(page);
   for (let i = 0; i < 4; i++) await fillSlot(page, i, WRONG[i]);
   await page.click('#hint-btn');
-  assertHint(await hintText(page), 'What would stop the first person who walks in?');
+  assertHint(await hintText(page), 'Next, we need someone who can sense a pattern.');
   await shot(page, '03-hint-t1', 300);
   await page.click('#hint-btn');
-  assertHint(await hintText(page), 'Whose lens shows that danger? Try them first.');
+  assertHint(await hintText(page), 'Whose lens shows that? Tap them to check.');
   await shot(page, '04-hint-t2', 300);
   await page.click('#hint-btn');
   assertHint(await hintText(page), 'Slot 2 should be Maya.');
@@ -143,12 +143,49 @@ async function capturePhone(page) {
   );
   await page.waitForSelector('.slots li.tray-link-pulse', { timeout: 15000 });
   await shot(page, '09-phone-conduit-pulse', 900);
+
+  await page.evaluate(() => localStorage.removeItem('nexus-option-c-guide-seen'));
+  await page.goto(url, { waitUntil: 'networkidle', timeout: 120000 });
+  await ready(page);
+  await page.click('#challenge-objective-wrap');
+  await page.click('.portrait[data-id="anne"]');
+  await page.waitForFunction(
+    () =>
+      document.getElementById('coachmark-text')?.textContent ===
+      'Each slot says what the gate needs. Pick who fits, 1 to 4.',
+    null,
+    { timeout: 15000 },
+  );
+  await shot(page, '10-phone-plan-needs', 500);
+
+  await page.evaluate(() => localStorage.setItem('nexus-option-c-guide-seen', '1'));
+  await page.reload({ waitUntil: 'networkidle' });
+  await ready(page);
+  await fillSlot(page, 0, 'anne');
+  await page.waitForFunction(
+    () =>
+      document.getElementById('plan-guidance')?.textContent ===
+      'Next, we need someone who can sense a pattern.',
+    null,
+    { timeout: 15000 },
+  );
+  await shot(page, '11-phone-need-slot2', 500);
+}
+
+async function captureDesktopNeeds(page) {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.evaluate(() => localStorage.setItem('nexus-option-c-guide-seen', '1'));
+  await page.goto(url, { waitUntil: 'networkidle', timeout: 120000 });
+  await ready(page);
+  await page.waitForSelector('.slot-need-label');
+  await shot(page, '12-desktop-plan-needs', 600);
 }
 
 try {
   const page = await browser.newPage();
   await captureDesktop(page);
   await capturePhone(page);
+  await captureDesktopNeeds(page);
   console.log(JSON.stringify({ outDir, url }, null, 2));
 } finally {
   await browser.close();
