@@ -99,11 +99,8 @@ async function captureDesktop(page) {
   await waitFailCount(1);
   await page.click('#sync-btn');
   await waitFailCount(2);
-  await page.evaluate(async () => {
-    window.__nexusDebug?.panToPlace?.('clocks');
-    await new Promise((r) => setTimeout(r, 900));
-  });
-  await shot(page, '06-conduit-pulse', 1100);
+  await page.waitForSelector('.slots li.tray-link-pulse', { timeout: 15000 });
+  await shot(page, '06-conduit-pulse', 900);
 }
 
 function assertHint(got, want) {
@@ -127,6 +124,25 @@ async function capturePhone(page) {
   await page.click('#hint-btn');
   assertHint(await hintText(page), 'Slot 2 should be Maya.');
   await shot(page, '08-phone-hint-t3', 400);
+
+  await page.evaluate(() => localStorage.setItem('nexus-option-c-guide-seen', '1'));
+  await page.reload({ waitUntil: 'networkidle' });
+  await ready(page);
+  for (let i = 0; i < 4; i++) await fillSlot(page, i, WRONG[i]);
+  await page.click('#sync-btn');
+  await page.waitForFunction(
+    (want) => (window.__nexusDebug?.optionC?.()?.executeFailCount ?? 0) >= want,
+    1,
+    { timeout: 120000 },
+  );
+  await page.click('#sync-btn');
+  await page.waitForFunction(
+    (want) => (window.__nexusDebug?.optionC?.()?.executeFailCount ?? 0) >= want,
+    2,
+    { timeout: 120000 },
+  );
+  await page.waitForSelector('.slots li.tray-link-pulse', { timeout: 15000 });
+  await shot(page, '09-phone-conduit-pulse', 900);
 }
 
 try {

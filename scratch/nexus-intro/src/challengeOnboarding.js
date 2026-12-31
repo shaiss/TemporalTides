@@ -73,6 +73,16 @@ export function shouldPulseConduit(executeFailCount, plan) {
   return nextUnsatisfiedLinkIndex(plan);
 }
 
+/**
+ * Tray UI: pulse the `›` between slots link and link+1 (li index = link + 1).
+ * @returns {number | null}
+ */
+export function trayConnectorPulseLiIndex(executeFailCount, plan) {
+  const link = shouldPulseConduit(executeFailCount, plan);
+  if (link == null) return null;
+  return link + 1;
+}
+
 export class ChallengeGuide {
   /**
    * @param {{ getItem?: (k: string) => string | null, setItem?: (k: string, v: string) => void } | null} storage

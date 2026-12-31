@@ -11,6 +11,7 @@ import {
   hintTier3Text,
   nextUnsatisfiedLinkIndex,
   shouldPulseConduit,
+  trayConnectorPulseLiIndex,
 } from '../src/challengeOnboarding.js';
 import { ChallengeLoop, REQUIRED_ORDER } from '../src/challengeLoop.js';
 import { SYNC_MISS } from '../src/challengeCopy.js';
@@ -70,7 +71,9 @@ test('conduit pulse only after 2nd execute fail and targets next link', () => {
   const plan = ['anne', 'eli', 'maya', 'vibrion'];
   assert.equal(shouldPulseConduit(1, plan), null);
   assert.equal(shouldPulseConduit(2, plan), 1);
+  assert.equal(trayConnectorPulseLiIndex(2, plan), 2);
   assert.equal(nextUnsatisfiedLinkIndex(['maya', null, null, null]), 0);
+  assert.equal(trayConnectorPulseLiIndex(2, ['maya', null, null, null]), 1);
 });
 
 test('execute fail count increments; sync miss keeps valid plan', () => {

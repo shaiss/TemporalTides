@@ -716,6 +716,30 @@ button:focus-visible {
   font-size: 1.1rem;
 }
 
+.slots li.tray-link-pulse::before {
+  display: inline-block;
+  font-weight: 700;
+  color: rgba(168, 210, 255, 0.95);
+  text-shadow:
+    0 0 10px rgba(116, 180, 255, 0.95),
+    0 0 22px rgba(100, 108, 255, 0.75);
+  animation: tray-link-pulse 1.55s ease-in-out infinite;
+}
+
+@keyframes tray-link-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+    filter: brightness(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.45);
+    filter: brightness(1.35);
+  }
+}
+
 .slot {
   position: relative;
   width: var(--slot);
@@ -821,6 +845,7 @@ button:focus-visible {
   .subtitle.enter,
   .portrait.speaking::after,
   .slot[data-result="break"],
+  .slots li.tray-link-pulse::before,
   #app.entropy-pass .entropy-vignette {
     animation: none;
   }
@@ -864,6 +889,37 @@ button:focus-visible {
   .sync-btn {
     padding: 0 1rem;
     min-height: 44px;
+  }
+
+  #app.option-c .challenge-objective-wrap {
+    left: var(--pad);
+    right: 6.35rem;
+    width: auto;
+    max-width: none;
+    transform: none;
+    text-align: left;
+    top: max(3.2rem, calc(env(safe-area-inset-top, 0px) + 2.65rem));
+  }
+
+  #app.option-c .challenge-objective {
+    font-size: clamp(0.72rem, 3.4vw, 0.88rem);
+  }
+
+  #app.option-c .chrome-top-end {
+    flex-shrink: 0;
+    max-width: 6.1rem;
+  }
+
+  #app.option-c .sound-toggle {
+    font-size: 0.58rem;
+    padding: 0.18rem 0.45rem;
+    min-height: 28px;
+  }
+
+  #app.option-c .guide-replay-btn {
+    min-width: 28px;
+    min-height: 28px;
+    font-size: 0.8rem;
   }
 }
 

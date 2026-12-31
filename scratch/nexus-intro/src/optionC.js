@@ -1,6 +1,11 @@
 import { ChallengeLoop } from './challengeLoop.js';
 import { OBJECTIVE, CHARACTER_VERBS, EXECUTE_CAPTIONS } from './challengeCopy.js';
-import { ChallengeGuide, HintState, shouldPulseConduit } from './challengeOnboarding.js';
+import {
+  ChallengeGuide,
+  HintState,
+  shouldPulseConduit,
+  trayConnectorPulseLiIndex,
+} from './challengeOnboarding.js';
 import { CoachmarkUI } from './coachmarkUI.js';
 
 const STEP_MS = 1400;
@@ -329,9 +334,11 @@ export function createOptionC(deps) {
 
   function renderSlots() {
     const cv = loop.view();
+    const pulseLi = trayConnectorPulseLiIndex(cv.executeFailCount, cv.plan);
     slotsEl.innerHTML = '';
     cv.plan.forEach((id, i) => {
       const li = document.createElement('li');
+      if (pulseLi === i) li.classList.add('tray-link-pulse');
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'slot';
