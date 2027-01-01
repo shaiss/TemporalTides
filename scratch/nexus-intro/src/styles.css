@@ -374,6 +374,26 @@ button:focus-visible {
   cursor: default;
 }
 
+.portrait.roster-placed {
+  cursor: not-allowed;
+}
+
+.portrait.roster-placed img {
+  opacity: 0.38;
+  filter: grayscale(0.55) brightness(0.75);
+  box-shadow: none;
+}
+
+.portrait.roster-placed.active img {
+  opacity: 0.55;
+  filter: grayscale(0.35) brightness(0.85);
+  box-shadow: 0 0 0 2px var(--c);
+}
+
+.portrait.roster-placed .name {
+  opacity: 0.55;
+}
+
 /* Subtitle, anchored over the speaker's portrait */
 .subtitle {
   position: relative;
@@ -448,11 +468,286 @@ button:focus-visible {
   to { opacity: 1; transform: none; }
 }
 
-/* Planner: four slots + Sync (gate only) */
-.planner {
+/* —— Option C: objective, execute caption, sync climax —— */
+#app.option-c .challenge-objective-wrap {
+  position: absolute;
+  top: max(3.25rem, calc(env(safe-area-inset-top, 0px) + 2.75rem));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  width: min(36rem, calc(100% - 2 * var(--pad)));
+  text-align: center;
+  pointer-events: none;
+  padding: 0.55rem 0.8rem;
+  border-radius: 12px;
+  background: rgba(8, 10, 20, 0.94);
+  border: 1px solid rgba(116, 123, 255, 0.4);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+}
+
+.challenge-objective {
+  margin: 0;
+  font-size: clamp(0.82rem, 2.6vw, 0.98rem);
+  line-height: 1.35;
+  font-weight: 600;
+  color: #f0f2fc;
+}
+
+.challenge-verb {
+  margin: 0.45rem 0 0;
+  padding: 0.35rem 0 0.35rem 0.55rem;
+  font-size: clamp(0.88rem, 2.5vw, 0.95rem);
+  line-height: 1.35;
+  color: #e8eaf6;
+  font-weight: 500;
+  text-align: left;
+  border-left: 3px solid var(--lens);
+}
+
+.execute-caption {
+  position: absolute;
+  left: 50%;
+  bottom: calc(11.5rem + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 5;
+  max-width: min(22rem, 92vw);
+  padding: 0.45rem 0.85rem;
+  border-radius: 10px;
+  background: rgba(8, 10, 18, 0.82);
+  border: 1px solid rgba(116, 123, 255, 0.35);
+  font-size: 0.9rem;
+  text-align: center;
+  pointer-events: none;
+}
+
+.sync-climax {
+  --sync-converge: 0;
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  width: min(14rem, 42vw);
+  height: min(14rem, 42vw);
+  transform: translate(-50%, -50%);
+  z-index: 3;
+  pointer-events: none;
+}
+
+.sync-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(100, 108, 255, 0.45);
+  box-shadow: 0 0 calc(12px + 24px * var(--sync-converge)) rgba(180, 200, 255, 0.55);
+}
+
+.sync-ring-a {
+  transform: scale(calc(1.35 - 0.55 * var(--sync-converge)));
+  opacity: calc(0.35 + 0.45 * var(--sync-converge));
+}
+
+.sync-ring-b {
+  transform: scale(calc(0.55 + 0.5 * var(--sync-converge)));
+  opacity: calc(0.25 + 0.55 * var(--sync-converge));
+  border-color: rgba(0, 229, 255, 0.5);
+}
+
+.sync-ring-core {
+  inset: 22%;
+  border-width: 3px;
+  border-color: rgba(238, 241, 255, calc(0.2 + 0.8 * var(--sync-converge)));
+  background: radial-gradient(circle, rgba(100, 108, 255, calc(0.08 + 0.25 * var(--sync-converge))) 0%, transparent 70%);
+}
+
+.sync-climax.sync-window-open .sync-ring-core {
+  box-shadow: 0 0 28px rgba(232, 244, 255, 0.9);
+}
+
+#app.option-c .slots li {
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.slot-num {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.slot-need-label {
+  display: block;
+  max-width: calc(var(--slot) + 2.25rem);
+  margin-top: 0.12rem;
+  font-size: 0.56rem;
+  line-height: 1.28;
+  font-weight: 600;
+  text-align: center;
+  color: rgba(200, 206, 230, 0.88);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+.slots li.guidance-active .slot-need-label {
+  color: #f0f2fc;
+}
+
+#app.option-c .planner .plan-guidance {
+  width: 100%;
+  margin: 0.15rem 0 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 10px;
+  background: rgba(8, 10, 18, 0.92);
+  border: 1px solid rgba(116, 123, 255, 0.35);
+  font-size: 0.9rem;
+  line-height: 1.38;
+  font-weight: 500;
+  color: #eef0fa;
+  text-align: center;
+}
+
+.coachmark-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.coachmark-bubble {
+  position: fixed;
+  max-width: min(18rem, calc(100vw - 24px));
+  padding: 0.65rem 0.85rem 0.55rem;
+  border-radius: 12px;
+  background: rgba(10, 12, 22, 0.94);
+  border: 1px solid rgba(116, 123, 255, 0.45);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+  /* Pass clicks to the anchored control; only Skip is interactive. */
+  pointer-events: none;
+}
+
+.coachmark-bubble.coachmark-below::before {
+  content: "";
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 9px solid transparent;
+  border-bottom-color: rgba(116, 123, 255, 0.55);
+}
+
+.coachmark-bubble.coachmark-below::after {
+  content: "";
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 7px solid transparent;
+  border-bottom-color: rgba(10, 12, 22, 0.94);
+}
+
+.coachmark-bubble.coachmark-above::before {
+  content: "";
+  position: absolute;
+  bottom: -9px;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 9px solid transparent;
+  border-top-color: rgba(116, 123, 255, 0.55);
+}
+
+.coachmark-bubble.coachmark-above::after {
+  content: "";
+  position: absolute;
+  bottom: -7px;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 7px solid transparent;
+  border-top-color: rgba(10, 12, 22, 0.94);
+}
+
+.coachmark-text {
+  margin: 0 0 0.45rem;
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+
+.coachmark-skip {
+  border: 0;
+  background: none;
+  padding: 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.coachmark-skip:hover {
+  color: var(--text);
+}
+
+.guide-replay-btn {
+  min-width: 32px;
+  min-height: 32px;
+  border-radius: 50%;
+  border: 1px solid rgba(116, 123, 255, 0.4);
+  background: rgba(12, 14, 26, 0.9);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+#app.option-c #challenge-objective-wrap {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+#app.guide-active .challenge-objective-wrap {
+  box-shadow: 0 0 0 2px var(--lens);
+  border-radius: 8px;
+}
+
+.planner-row {
   display: flex;
   align-items: center;
   gap: 0.75rem;
+}
+
+.hint-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  width: 100%;
+  max-width: 28rem;
+}
+
+.hint-btn {
+  flex-shrink: 0;
+  min-height: 40px;
+  padding: 0 0.85rem;
+  border-radius: 999px;
+  border: 1px solid rgba(154, 163, 199, 0.4);
+  background: rgba(20, 24, 40, 0.75);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.hint-text {
+  margin: 0;
+  padding-top: 0.45rem;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+
+/* Planner: four slots + Sync (gate only) */
+.planner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
   padding: 0.5rem 0.6rem 0.5rem 0.75rem;
   border-radius: 16px;
   background: rgba(10, 12, 22, 0.72);
@@ -479,6 +774,30 @@ button:focus-visible {
   margin: 0 0.25rem;
   color: rgba(154, 163, 199, 0.55);
   font-size: 1.1rem;
+}
+
+.slots li.tray-link-pulse::before {
+  display: inline-block;
+  font-weight: 700;
+  color: rgba(168, 210, 255, 0.95);
+  text-shadow:
+    0 0 10px rgba(116, 180, 255, 0.95),
+    0 0 22px rgba(100, 108, 255, 0.75);
+  animation: tray-link-pulse 1.55s ease-in-out infinite;
+}
+
+@keyframes tray-link-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+    filter: brightness(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.45);
+    filter: brightness(1.35);
+  }
 }
 
 .slot {
@@ -523,6 +842,54 @@ button:focus-visible {
   border-color: #ffb020;
   box-shadow: 0 0 18px rgba(255, 120, 32, 0.8);
   animation: slot-break 0.4s ease-in-out;
+}
+
+.slot[data-feedback="correct"] {
+  border-color: #3dd68c;
+  box-shadow: 0 0 0 2px rgba(61, 214, 140, 0.55), 0 0 16px rgba(61, 214, 140, 0.45);
+}
+
+.slot[data-feedback="misplaced"] {
+  border-color: #ffb020;
+  box-shadow: 0 0 0 2px rgba(255, 176, 32, 0.5), 0 0 14px rgba(255, 176, 32, 0.35);
+}
+
+.slot[data-feedback="absent"] {
+  border-color: #8a92a8;
+  box-shadow: 0 0 0 2px rgba(138, 146, 168, 0.45);
+  opacity: 0.92;
+}
+
+.slot-feedback-icon {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.62rem;
+  font-weight: 800;
+  line-height: 1;
+  pointer-events: none;
+  background: rgba(8, 10, 18, 0.92);
+}
+
+.slot[data-feedback="correct"] .slot-feedback-icon {
+  color: #3dd68c;
+  border: 1px solid rgba(61, 214, 140, 0.7);
+}
+
+.slot[data-feedback="misplaced"] .slot-feedback-icon {
+  color: #ffb020;
+  border: 1px solid rgba(255, 176, 32, 0.65);
+}
+
+.slot[data-feedback="absent"] .slot-feedback-icon {
+  color: #a8b0c8;
+  border: 1px solid rgba(138, 146, 168, 0.6);
 }
 
 @keyframes slot-break {
@@ -586,6 +953,7 @@ button:focus-visible {
   .subtitle.enter,
   .portrait.speaking::after,
   .slot[data-result="break"],
+  .slots li.tray-link-pulse::before,
   #app.entropy-pass .entropy-vignette {
     animation: none;
   }
@@ -630,6 +998,56 @@ button:focus-visible {
     padding: 0 1rem;
     min-height: 44px;
   }
+
+  #app.option-c .challenge-objective-wrap {
+    left: var(--pad);
+    right: 6.35rem;
+    width: auto;
+    max-width: none;
+    transform: none;
+    text-align: left;
+    top: max(3.2rem, calc(env(safe-area-inset-top, 0px) + 2.65rem));
+  }
+
+  #app.option-c .challenge-objective {
+    font-size: clamp(0.72rem, 3.4vw, 0.88rem);
+  }
+
+  #app.option-c .challenge-objective-wrap {
+    padding: 0.5rem 0.6rem;
+  }
+
+  #app.option-c .challenge-verb {
+    font-size: 0.86rem;
+  }
+
+  .slot-need-label {
+    font-size: 12px;
+    max-width: 4.6rem;
+    line-height: 1.25;
+  }
+
+  #app.option-c .planner .plan-guidance {
+    font-size: 0.86rem;
+    padding: 0.45rem 0.6rem;
+  }
+
+  #app.option-c .chrome-top-end {
+    flex-shrink: 0;
+    max-width: 6.1rem;
+  }
+
+  #app.option-c .sound-toggle {
+    font-size: 0.58rem;
+    padding: 0.18rem 0.45rem;
+    min-height: 28px;
+  }
+
+  #app.option-c .guide-replay-btn {
+    min-width: 28px;
+    min-height: 28px;
+    font-size: 0.8rem;
+  }
 }
 
 @media (max-width: 720px) and (orientation: landscape) {
@@ -658,6 +1076,12 @@ button:focus-visible {
 }
 
 /* `hidden` must win over the display rules above. */
+.coachmark-layer[hidden],
+.hint-row[hidden],
+.guide-replay-btn[hidden],
+.challenge-objective-wrap[hidden],
+.execute-caption[hidden],
+.sync-climax[hidden],
 .planner[hidden],
 .ending[hidden],
 .pan-arrow[hidden],

@@ -26,11 +26,32 @@
     <canvas id="chamber-canvas" aria-hidden="true"></canvas>
     <div class="entropy-vignette" aria-hidden="true"></div>
 
+    <header class="challenge-objective-wrap" id="challenge-objective-wrap" hidden>
+      <p class="challenge-objective" id="challenge-objective"></p>
+      <p class="challenge-verb" id="challenge-verb" hidden></p>
+    </header>
+
+    <div class="execute-caption" id="execute-caption" hidden aria-live="polite"></div>
+
+    <div class="coachmark-layer" id="coachmark-layer" hidden>
+      <div class="coachmark-bubble" id="coachmark-bubble">
+        <p class="coachmark-text" id="coachmark-text"></p>
+        <button type="button" class="coachmark-skip" id="coachmark-skip">Skip guide</button>
+      </div>
+    </div>
+
+    <div class="sync-climax" id="sync-climax" hidden aria-hidden="true">
+      <div class="sync-ring sync-ring-a"></div>
+      <div class="sync-ring sync-ring-b"></div>
+      <div class="sync-ring sync-ring-core"></div>
+    </div>
+
     <div class="chrome-top">
       <button type="button" class="back-btn" id="back-btn" hidden>
         <span aria-hidden="true">‹</span> Room
       </button>
       <div class="chrome-top-end">
+        <button type="button" class="guide-replay-btn" id="guide-replay-btn" hidden aria-label="Replay guide">?</button>
         <button type="button" class="sound-toggle" id="sound-toggle" aria-pressed="true">Sound on</button>
         <details class="privacy-disclosure">
           <summary class="privacy-summary">Privacy</summary>
@@ -47,8 +68,15 @@
 
     <div class="chrome-bottom">
       <div class="planner" id="planner" hidden>
-        <ol class="slots" id="slots" aria-label="Plan"></ol>
-        <button type="button" class="sync-btn" id="sync-btn" disabled>Sync</button>
+        <div class="planner-row">
+          <ol class="slots" id="slots" aria-label="Sequence steps 1 through 4"></ol>
+          <button type="button" class="sync-btn" id="sync-btn" disabled>Go</button>
+        </div>
+        <p class="plan-guidance" id="plan-guidance" hidden aria-live="polite"></p>
+        <div class="hint-row" id="hint-row" hidden>
+          <button type="button" class="hint-btn" id="hint-btn">Hint</button>
+          <p class="hint-text" id="hint-text" aria-live="polite"></p>
+        </div>
       </div>
       <div class="ending" id="ending" hidden>
         <button type="button" class="replay-btn" id="replay-btn">Play again</button>
