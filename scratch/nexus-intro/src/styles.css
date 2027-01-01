@@ -374,6 +374,26 @@ button:focus-visible {
   cursor: default;
 }
 
+.portrait.roster-placed {
+  cursor: not-allowed;
+}
+
+.portrait.roster-placed img {
+  opacity: 0.38;
+  filter: grayscale(0.55) brightness(0.75);
+  box-shadow: none;
+}
+
+.portrait.roster-placed.active img {
+  opacity: 0.55;
+  filter: grayscale(0.35) brightness(0.85);
+  box-shadow: 0 0 0 2px var(--c);
+}
+
+.portrait.roster-placed .name {
+  opacity: 0.55;
+}
+
 /* Subtitle, anchored over the speaker's portrait */
 .subtitle {
   position: relative;

@@ -60,6 +60,11 @@ export function planReady(plan) {
   return plan.length === SLOT_COUNT && plan.every((id) => CHARACTER_IDS.includes(id));
 }
 
+/** @param {number} exceptSlot slot index to ignore (e.g. the slot being filled) */
+export function characterInPlan(plan, id, exceptSlot = -1) {
+  return plan.some((p, i) => p === id && i !== exceptSlot);
+}
+
 /**
  * Option C state machine: PLAN → EXECUTE → SYNC → PASS, with FAIL returning to PLAN (plan preserved).
  */
@@ -85,6 +90,7 @@ export class ChallengeLoop {
   place(slot, id) {
     if (this.phase !== 'plan' || this.orderLocked) return false;
     if (slot < 0 || slot >= SLOT_COUNT || !CHARACTER_IDS.includes(id)) return false;
+    if (characterInPlan(this.plan, id, slot)) return false;
     this.plan[slot] = id;
     this.lastFail = null;
     return true;
@@ -99,6 +105,7 @@ export class ChallengeLoop {
 
   swapOrPlace(from, to, id) {
     if (this.phase !== 'plan' || this.orderLocked) return false;
+    if (characterInPlan(this.plan, id, from ?? -1)) return false;
     const other = this.plan[to];
     this.plan[to] = id;
     if (from != null && from !== to) {

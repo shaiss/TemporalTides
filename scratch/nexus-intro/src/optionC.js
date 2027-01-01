@@ -30,6 +30,13 @@ export function isOptionC() {
   return !new URLSearchParams(window.location.search).has('classic');
 }
 
+export const ROSTER_PLACED_CLASS = 'roster-placed';
+
+/** Mirrors roster grey-out in `render()` (for tests). */
+export function portraitPlacedInPlan(plan, charId, phase = 'plan') {
+  return phase === 'plan' && plan.includes(charId);
+}
+
 export function createOptionC(deps) {
   const {
     game,
@@ -316,7 +323,7 @@ export function createOptionC(deps) {
   function placeInSlot(slot, id) {
     if (playing || loop.phase !== 'plan' || loop.orderLocked) return;
     const wasEmpty = !loop.plan[slot];
-    loop.place(slot, id);
+    if (!loop.place(slot, id)) return;
     game.plan[slot] = id;
     slotResults = [];
     if (wasEmpty) guide.advance('slot-fill');
@@ -398,9 +405,13 @@ export function createOptionC(deps) {
     endingEl.hidden = cv.phase !== 'pass';
 
     teamEl.querySelectorAll('.portrait').forEach((b) => {
-      const on = b.dataset.id === game.lens;
+      const id = b.dataset.id;
+      const on = id === game.lens;
+      const placed = cv.phase === 'plan' && cv.plan.includes(id);
       b.classList.toggle('active', on);
+      b.classList.toggle(ROSTER_PLACED_CLASS, placed);
       b.setAttribute('aria-checked', on ? 'true' : 'false');
+      b.setAttribute('aria-disabled', placed ? 'true' : 'false');
       b.disabled = cv.phase === 'pass';
     });
 

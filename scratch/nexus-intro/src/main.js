@@ -354,7 +354,10 @@ const drag = { active: null, suppressClick: false };
 
 function dragSource(target) {
   const portrait = target.closest?.('.portrait');
-  if (portrait && teamEl.contains(portrait)) return { id: portrait.dataset.id, from: null };
+  if (portrait && teamEl.contains(portrait)) {
+    if (portrait.classList.contains('roster-placed')) return null;
+    return { id: portrait.dataset.id, from: null };
+  }
   const slot = target.closest?.('.slot');
   if (slot && slot.dataset.id) return { id: slot.dataset.id, from: Number(slot.dataset.slot) };
   return null;
@@ -418,11 +421,11 @@ function endDrag(e, cancelled = false) {
       const plan = optionC.loop.plan;
       if (d.from != null && d.from !== to) {
         const other = plan[to];
-        optionC.loop.swapOrPlace(d.from, to, d.id);
+        if (!optionC.loop.swapOrPlace(d.from, to, d.id)) return;
         game.plan[to] = d.id;
         if (other) game.plan[d.from] = other;
         else game.plan[d.from] = null;
-        render();
+        optionC.render();
       } else if (d.from == null) placeInSlot(to, d.id);
     } else if (d.from != null && d.from !== to) {
       const other = game.plan[to];
