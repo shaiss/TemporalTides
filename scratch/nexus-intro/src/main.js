@@ -425,6 +425,7 @@ function endDrag(e, cancelled = false) {
         game.plan[to] = d.id;
         if (other) game.plan[d.from] = other;
         else game.plan[d.from] = null;
+        optionC.clearSlotFeedback([d.from, to]);
         optionC.render();
       } else if (d.from == null) placeInSlot(to, d.id);
     } else if (d.from != null && d.from !== to) {

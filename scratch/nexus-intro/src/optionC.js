@@ -1,5 +1,6 @@
-import { ChallengeLoop } from './challengeLoop.js';
+import { ChallengeLoop, REQUIRED_ORDER } from './challengeLoop.js';
 import { OBJECTIVE, CHARACTER_VERBS, EXECUTE_CAPTIONS } from './challengeCopy.js';
+import { feedbackAriaLabel, scoreSlots } from './challengeSlotScore.js';
 import {
   ChallengeGuide,
   HintState,
@@ -102,6 +103,8 @@ export function createOptionC(deps) {
   let playing = false;
   let gateStep = 0;
   let slotResults = [];
+  /** @type {(null|'correct'|'misplaced'|'absent')[]} */
+  let slotFeedback = Array(4).fill(null);
   let syncAnimStart = 0;
   let syncRaf = 0;
   /** @type {number | null} */
@@ -207,8 +210,13 @@ export function createOptionC(deps) {
     chamber.challengeFailAt(fail.step);
     chamber.feedback({ type: 'fail', prop, charId: fail.who });
     audio.fail();
-    slotResults[fail.step] = 'break';
     gateStep = fail.step;
+  }
+
+  function applyWordleFeedback() {
+    const scores = scoreSlots(loop.plan, REQUIRED_ORDER);
+    slotFeedback = scores.map((s, i) => (loop.plan[i] ? s : null));
+    slotResults = Array(4).fill(null);
   }
 
   async function runExecute() {
@@ -216,6 +224,7 @@ export function createOptionC(deps) {
     playing = true;
     gateStep = 0;
     slotResults = Array(4).fill(null);
+    slotFeedback = Array(4).fill(null);
     chamber.challengePawns.resetAll();
     render();
 
@@ -240,12 +249,14 @@ export function createOptionC(deps) {
         playing = false;
         gateStep = 0;
         hints.reset();
+        applyWordleFeedback();
         render();
         return;
       }
       if (outcome === 'sync') {
         playing = false;
         showCaption('');
+        applyWordleFeedback();
         render();
         startSyncClimax();
         return;
@@ -326,6 +337,7 @@ export function createOptionC(deps) {
     if (!loop.place(slot, id)) return;
     game.plan[slot] = id;
     slotResults = [];
+    slotFeedback[slot] = null;
     if (wasEmpty) guide.advance('slot-fill');
     audio.hover();
     render();
@@ -336,8 +348,15 @@ export function createOptionC(deps) {
     loop.clearSlot(slot);
     game.plan[slot] = null;
     slotResults = [];
+    slotFeedback[slot] = null;
     hints.reset();
     render();
+  }
+
+  function clearSlotFeedback(indices) {
+    for (const i of indices) {
+      if (typeof i === 'number' && i >= 0 && i < slotFeedback.length) slotFeedback[i] = null;
+    }
   }
 
   function selectLens(id) {
@@ -369,7 +388,20 @@ export function createOptionC(deps) {
       }
       const r = slotResults[i];
       if (r) btn.dataset.result = r;
-      btn.setAttribute('aria-label', `Step ${i + 1}: ${id ? names[id] : 'empty'}`);
+      const fb = slotFeedback[i];
+      if (fb) {
+        btn.dataset.feedback = fb;
+        const icon = document.createElement('span');
+        icon.className = 'slot-feedback-icon';
+        icon.setAttribute('aria-hidden', 'true');
+        if (fb === 'correct') icon.textContent = '✓';
+        else if (fb === 'misplaced') icon.textContent = '⇄';
+        else icon.textContent = '×';
+        btn.appendChild(icon);
+      }
+      let label = `Step ${i + 1}: ${id ? names[id] : 'empty'}`;
+      if (fb) label += `, ${feedbackAriaLabel(fb)}`;
+      btn.setAttribute('aria-label', label);
       btn.disabled = playing || loop.orderLocked;
       btn.addEventListener('click', () => {
         if (drag?.suppressClick) return;
@@ -465,6 +497,7 @@ export function createOptionC(deps) {
     loop.replay();
     game.restart();
     slotResults = [];
+    slotFeedback = Array(4).fill(null);
     gateStep = 0;
     stopSyncClimax();
     chamber.challengePawns.resetAll();
@@ -481,6 +514,7 @@ export function createOptionC(deps) {
     selectLens,
     placeInSlot,
     clearSlot,
+    clearSlotFeedback,
     playing: () => playing,
   };
 }
